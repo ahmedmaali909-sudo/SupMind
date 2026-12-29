@@ -1,7 +1,7 @@
 import { requireServerAdmin } from "@/lib/auth/server";
+import AdminDocumentsClient from "./AdminDocumentsClient";
 
 export default async function Page() {
   await requireServerAdmin("/auth/login", "/chatbot");
-  return <h1>Documents Management</h1>;
+  return <AdminDocumentsClient />;
 }
-
