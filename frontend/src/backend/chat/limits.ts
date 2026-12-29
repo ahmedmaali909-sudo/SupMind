@@ -22,10 +22,10 @@ export function createMemoryLimiter(now = Date.now) {
   };
 }
 const memory = createMemoryLimiter();
-export async function reserveChatRequest(userId: string, requestId: string): Promise<() => Promise<void>> {
+export async function reserveChatRequest(userId: string, requestId: string, maximum = 10): Promise<() => Promise<void>> {
   const mode = process.env.CHAT_LIMIT_STORE || (process.env.NODE_ENV === "production" ? "database" : "memory");
   if (mode !== "database" && mode !== "memory" || (mode === "memory" && process.env.NODE_ENV === "production")) throw new ChatError(503, "SERVICE_UNAVAILABLE", "unavailable", undefined, "LIMIT_CONFIGURATION_INVALID");
-  const releaseMemory = memory.reserve(userId, requestId, chatConfig().rate);
+  const releaseMemory = memory.reserve(userId, requestId, Math.min(maximum, chatConfig().rate));
   if (mode === "memory") return async () => releaseMemory();
   try {
     const db = await createClient();

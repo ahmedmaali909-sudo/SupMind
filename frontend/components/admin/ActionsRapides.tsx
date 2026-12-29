@@ -18,7 +18,7 @@ const classeTuile =
   "flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-center text-[13px] leading-tight font-semibold text-(--admin-texte) transition hover:brightness-95 disabled:cursor-wait disabled:opacity-80";
 
 export default function ActionsRapides({ onAjouter, onIndexationTerminee }: Props) {
-  const { afficherMessage, rafraichirNotifications } = useAdmin();
+  const { afficherMessage } = useAdmin();
   const [indexationEnCours, setIndexationEnCours] = useState(false);
 
   // « Actualiser l'indexation » : chargement court, puis message de succès.
@@ -30,14 +30,13 @@ export default function ActionsRapides({ onAjouter, onIndexationTerminee }: Prop
         type: "succes",
         texte:
           nombre === 0
-            ? "Indexation à jour : tous les documents étaient déjà indexés."
-            : `Indexation terminée : ${nombre} document(s) indexé(s).`,
+            ? "Aucune nouvelle indexation à lancer."
+            : `${nombre} document(s) ajouté(s) à la file d’indexation.`,
       });
-      rafraichirNotifications();
-      onIndexationTerminee();
     } catch {
       afficherMessage({ type: "erreur", texte: "L'indexation a échoué. Veuillez réessayer." });
     } finally {
+      onIndexationTerminee();
       setIndexationEnCours(false);
     }
   }
@@ -66,14 +65,11 @@ export default function ActionsRapides({ onAjouter, onIndexationTerminee }: Prop
         Consulter les documents
       </Link>
 
-      <button
-        type="button"
-        onClick={() => afficherMessage({ type: "info", texte: "Paramètres avancés : fonction à venir." })}
-        className={`${classeTuile} bg-(--admin-action-orange)`}
+      <Link href="/admin/settings" className={`${classeTuile} bg-(--admin-action-orange)`}
       >
         <IconeEngrenage className="h-6 w-6 text-(--admin-orange)" />
         Paramètres avancés
-      </button>
+      </Link>
     </div>
   );
 }

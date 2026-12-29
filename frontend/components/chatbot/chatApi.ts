@@ -6,7 +6,7 @@ import { localized } from "@/src/backend/chat/replies";
 export class ChatRequestError extends Error {
   constructor(message: string, public readonly retryable = true, public readonly retryAfter = 0) { super(message); }
 }
-export async function askAssistant(question: string, options: { requestId: string; conversationId: string; signal: AbortSignal }): Promise<{ content: string; sources: Source[] }> {
+export async function askAssistant(question: string, options: { requestId: string; conversationId: string; signal: AbortSignal }): Promise<{ content: string; sources: Source[]; answerId?: string }> {
   const language = detectLanguage(question);
   let response: Response;
   try {
@@ -30,6 +30,7 @@ export async function askAssistant(question: string, options: { requestId: strin
     || result.sources.some(source => !source || typeof source.documentTitle !== "string" || source.documentTitle.length > 300 || typeof source.excerpt !== "string" || source.excerpt.length > 400
       || !Number.isInteger(source.id) || source.id < 1 || !Number.isInteger(source.pageNumber) || source.pageNumber < 1
       || !/^[a-f0-9-]{36}$/i.test(source.documentId) || !/^[a-f0-9-]{36}$/i.test(source.chunkId))) throw new ChatRequestError(localized(language, "unavailable"));
-  return { content: result.answer, sources: result.sources.map(source => ({ file: source.documentTitle, page: source.pageNumber, id: source.id,
+  const answerId = response.headers.get("X-Answer-Id");
+  return { ...(answerId ? { answerId } : {}), content: result.answer, sources: result.sources.map(source => ({ file: source.documentTitle, page: source.pageNumber, id: source.id,
     documentId: source.documentId, chunkId: source.chunkId, excerpt: source.excerpt })) };
 }

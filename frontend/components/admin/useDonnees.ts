@@ -9,31 +9,39 @@
 // Important : la fonction « charger » doit être stable (une fonction de services.ts,
 // ou une fonction créée avec useCallback), sinon le chargement recommencerait sans fin.
 
+import { errorMessage } from "@/lib/admin-api";
 import { useCallback, useEffect, useState } from "react";
 
-export function useDonnees<T>(charger: () => Promise<T>) {
-  const [donnees, setDonnees] = useState<T | null>(null);
+export function useDonnees<T>(charger: (signal: AbortSignal) => Promise<T>, suivre?: (data: T) => boolean) {
+  const [resultat, setResultat] = useState<{ source: typeof charger; data: T } | null>(null);
+  const donnees = resultat?.source === charger ? resultat.data : null;
   const [erreur, setErreur] = useState<string | null>(null);
   const [version, setVersion] = useState(0); // Augmente à chaque recharger()
 
   useEffect(() => {
-    let annule = false; // Évite de mettre à jour une page qu'on a quittée
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    charger()
-      .then((resultat) => {
-        if (annule) return;
-        setDonnees(resultat);
-        setErreur(null);
-      })
-      .catch((e: unknown) => {
-        if (annule) return;
-        setErreur(e instanceof Error ? e.message : "Une erreur inconnue est survenue.");
-      });
+    function chargerDonnees() {
+      void charger(controller.signal)
+        .then((resultat) => {
+          if (controller.signal.aborted) return;
+          setResultat({ source: charger, data: resultat });
+          setErreur(null);
+          if (suivre?.(resultat)) timer = setTimeout(chargerDonnees, 5000);
+        })
+        .catch((e: unknown) => {
+          if (controller.signal.aborted) return;
+          setErreur(errorMessage(e));
+        });
+    }
+    chargerDonnees();
 
     return () => {
-      annule = true;
+      controller.abort();
+      clearTimeout(timer);
     };
-  }, [charger, version]);
+  }, [charger, suivre, version]);
 
   const recharger = useCallback(() => {
     setErreur(null);

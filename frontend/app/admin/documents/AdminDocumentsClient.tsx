@@ -2,48 +2,72 @@
 
 // Page /admin/documents : tous les documents PDF.
 // Recherche, filtre par catégorie, ajout (fenêtre), et les actions du tableau :
-// voir, télécharger, remplacer, supprimer (avec confirmation).
+// voir, télécharger, modifier, supprimer (avec confirmation).
 // Toutes les données viennent de components/admin/services.ts.
 
+import { adminFetch,errorMessage } from "@/lib/admin-api";
+import { useAdmin } from "@/components/admin/AdminContext";
+import type { CleanupResult } from "@/src/backend/admin/types";
 import { useState } from "react";
 import { Chargement, ErreurChargement, EtatVide } from "@/components/admin/EtatsChargement";
 import FenetreAjout from "@/components/admin/FenetreAjout";
 import { IconeDossier, IconePlus, IconeRecherche } from "@/components/admin/Icones";
-import { CATEGORIES, getDocuments } from "@/components/admin/services";
+import { CATEGORIES, getDocuments, type DocumentRow } from "@/components/admin/services";
 import TableauDocuments from "@/components/admin/TableauDocuments";
 import { classeBoutonPrincipal, classeCarte, classeChamp } from "@/components/admin/theme";
 import TitreSection from "@/components/admin/TitreSection";
 import { useDonnees } from "@/components/admin/useDonnees";
 
+const suivre = (docs: DocumentRow[]) => docs.some(doc => doc.status === "processing");
+
 export default function Page() {
-  const { donnees: documents, erreur, chargement, recharger } = useDonnees(getDocuments);
+  const { donnees: documents, erreur, chargement, recharger } = useDonnees(getDocuments, suivre);
+  const { afficherMessage } = useAdmin();
+  const [nettoyage,setNettoyage] = useState(false);
+  async function nettoyer() {
+    if (nettoyage || !window.confirm("Nettoyer les transferts expirés ?")) return;
+    setNettoyage(true);
+    try {
+      const r = await adminFetch<CleanupResult>("/api/admin/documents/cleanup",{method:"POST"});
+      afficherMessage({ type:r.failed ? "erreur":"succes", texte:
+        r.inspected+" tâche(s) examinée(s), "+r.removed+" nettoyée(s), "+r.retained+" conservée(s), "+r.failed+" à reprendre." });
+      recharger();
+    } catch(e) { afficherMessage({type:"erreur",texte:errorMessage(e)}); }
+    finally { setNettoyage(false); }
+  }
   const [recherche, setRecherche] = useState("");
   const [filtreCategorie, setFiltreCategorie] = useState("Toutes");
+  const [page,setPage] = useState(1);
+  const [statut, setStatut] = useState("");
+  const categories = new Set(CATEGORIES);
+  for (const doc of documents ?? []) if (doc.category) categories.add(doc.category);
   const [fenetreAjoutOuverte, setFenetreAjoutOuverte] = useState(false);
 
-  // On garde un document s'il respecte les deux conditions :
-  // 1) son titre ou son nom de fichier contient le texte recherché ;
-  // 2) sa catégorie correspond au filtre (ou le filtre est « Toutes »).
+  // Les filtres texte, catégorie et statut sont cumulatifs.
   const texte = recherche.trim().toLowerCase();
   const documentsFiltres = (documents ?? []).filter((doc) => {
-    const correspondTexte = doc.title.toLowerCase().includes(texte) || doc.file_name.toLowerCase().includes(texte);
+    const correspondTexte = doc.title.toLowerCase().includes(texte) || doc.fileName.toLowerCase().includes(texte);
     const correspondCategorie = filtreCategorie === "Toutes" || doc.category === filtreCategorie;
-    return correspondTexte && correspondCategorie;
+    return correspondTexte && correspondCategorie && (!statut || statut === doc.status);
   });
 
+  const pages = Math.max(1,Math.ceil(documentsFiltres.length/20));
+  const current = Math.min(page,pages);
   return (
     <div className="space-y-4">
       {/* En-tête de la page */}
       <div>
         <h1 className="text-[20px] leading-tight font-bold md:text-[22px]">Gestion des documents</h1>
         <p className="mt-0.5 text-[14px] text-(--admin-texte-doux)">
-          Ajoutez, remplacez ou supprimez les PDF officiels utilisés par le chatbot.
+          Ajoutez, modifiez ou supprimez les PDF officiels utilisés par le chatbot.
         </p>
       </div>
 
       <section className={classeCarte}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <TitreSection Icone={IconeDossier} titre="Documents PDF" />
+          <button onClick={recharger} className="text-sm text-(--admin-accent-fonce)">Actualiser</button>
+          <button type="button" disabled={nettoyage} onClick={nettoyer} className="text-sm font-semibold text-(--admin-accent-fonce)">Nettoyer les envois expirés</button>
           <button type="button" onClick={() => setFenetreAjoutOuverte(true)} className={classeBoutonPrincipal}>
             <IconePlus className="h-4 w-4" />
             Ajouter un document
@@ -58,22 +82,29 @@ export default function Page() {
             <input
               type="search"
               value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
+              onChange={(e) => { setRecherche(e.target.value); setPage(1); }}
               placeholder="Rechercher par titre ou nom de fichier…"
               className={`${classeChamp} pl-9`}
             />
           </label>
           <label className="sm:w-52">
             <span className="sr-only">Filtrer par catégorie</span>
-            <select value={filtreCategorie} onChange={(e) => setFiltreCategorie(e.target.value)} className={classeChamp}>
+            <select value={filtreCategorie} onChange={(e) => { setFiltreCategorie(e.target.value); setPage(1); }} className={classeChamp}>
               <option value="Toutes">Toutes les catégories</option>
-              {CATEGORIES.map((cat) => (
+              {[...categories].map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
                 </option>
               ))}
             </select>
           </label>
+          <select aria-label="Filtrer par statut" value={statut} onChange={e => { setStatut(e.target.value); setPage(1); }} className={classeChamp + " sm:w-40"}>
+            <option value="">Tous les statuts</option>
+            <option value="pending">En attente</option>
+            <option value="processing">En cours</option>
+            <option value="ready">Indexé</option>
+            <option value="failed">Échec</option>
+          </select>
         </div>
 
         {/* Les 4 cas : erreur, chargement, liste vide, résultats */}
@@ -87,8 +118,12 @@ export default function Page() {
           <EtatVide texte="Aucun document ne correspond à votre recherche ou au filtre choisi." />
         ) : (
           <>
-            <TableauDocuments documents={documentsFiltres} onChangement={recharger} afficherTitre />
+            <TableauDocuments documents={documentsFiltres.slice((current-1)*20,current*20)} onChangement={recharger} afficherTitre />
             <p className="mt-3 text-[12px] text-(--admin-texte-doux)">
+              {pages>1 && <span className="mr-3 inline-flex gap-3">
+                <button disabled={current===1} onClick={()=>setPage(current-1)}>Précédent</button>{current} / {pages}
+                <button disabled={current===pages} onClick={()=>setPage(current+1)}>Suivant</button>
+              </span>}
               {documentsFiltres.length} document(s) sur {documents.length}
             </p>
           </>

@@ -1,6 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
-const KEY = "supmind-dev-admin-theme";
+const KEY = "supmind-admin-theme";
 let memory = false;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(listener => listener());
@@ -14,7 +14,7 @@ function subscribe(listener: () => void) {
   window.addEventListener("storage", storage);
   return () => { listeners.delete(listener); window.removeEventListener("storage", storage); };
 }
-export function useDevTheme() {
+export function useAdminTheme() {
   const dark = useSyncExternalStore(subscribe, snapshot, () => false);
   return { dark, toggle() {
     memory = !snapshot();

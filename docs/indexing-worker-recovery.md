@@ -46,7 +46,7 @@ Set-Location C:\Users\MO\SupNum_Assistant_IA\frontend
 npm.cmd run index:worker
 ```
 
-Les délais ont des valeurs par défaut : `.env.local` n'a pas été modifié. Pour les autres échecs, utiliser **Réessayer l'indexation** sur la fiche existante de `/dev-admin/documents`, sans réenvoyer le PDF.
+Les délais ont des valeurs par défaut : `.env.local` n'a pas été modifié. Pour les autres échecs, utiliser **Réessayer l'indexation** sur la fiche existante de `/admin/documents`, sans réenvoyer le PDF.
 
 CLI opérateur facultatif, développement seulement, pour un document encore en échec :
 

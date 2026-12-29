@@ -1,115 +1,113 @@
 "use client";
 
 // Tableau des documents, utilisé par le tableau de bord ET par la page « Gestion des documents ».
-// Il gère lui-même les 4 actions : voir, télécharger, remplacer, supprimer (avec confirmation).
 // Sur ordinateur : un tableau. Sur téléphone : une carte par document.
 
-import { useRef, useState, type ChangeEvent, type ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import { useAdmin } from "./AdminContext";
 import ConfirmationSuppression from "./ConfirmationSuppression";
 import { formaterDateHeure, libellesStatut } from "./format";
 import { IconeOeil, IconePdf, IconePoubelle, IconeRemplacer, IconeTelecharger } from "./Icones";
-import { getUrlDocument, remplacerDocument, supprimerDocument, type DocumentRow } from "./services";
+import { errorMessage } from "@/lib/admin-api";
+import FenetreAjout from "./FenetreAjout";
+import { aIndexer, indexerDocument, verifierDocument, getUrlDocument, supprimerDocument, type DocumentRow } from "./services";
 import { couleurCategorieParDefaut, couleursCategorie, couleursStatut } from "./theme";
 
 type Props = {
   documents: DocumentRow[];
-  onChangement: () => void; // Appelée après un remplacement ou une suppression, pour recharger la liste
+  onChangement: () => void; // Appelée après une modification ou une suppression, pour recharger la liste
   afficherTitre?: boolean; // Afficher le titre sous le nom du fichier (page documents)
 };
 
-const MESSAGE_FICHIER_INDISPONIBLE =
-  "Ce document est un exemple : son fichier n'existe pas en mode simulé. Seuls les PDF ajoutés pendant cette session peuvent être ouverts ou téléchargés.";
-
 export default function TableauDocuments({ documents, onChangement, afficherTitre = false }: Props) {
-  const { afficherMessage, rafraichirNotifications } = useAdmin();
-  const [aRemplacer, setARemplacer] = useState<DocumentRow | null>(null);
+  const { afficherMessage, profil } = useAdmin();
+  const [formulaire, setFormulaire] = useState<{ document: DocumentRow; reprise?: boolean } | null>(null);
   const [aSupprimer, setASupprimer] = useState<DocumentRow | null>(null);
-  const [suppressionEnCours, setSuppressionEnCours] = useState(false);
+  const [apercu,setApercu] = useState<{doc:DocumentRow;url:string}|null>(null);
+  const [occupe, setOccupe] = useState(false);
 
-  // Champ de fichier caché, ouvert par le bouton « Remplacer ».
-  const champRemplacement = useRef<HTMLInputElement>(null);
-
-  // --- VOIR : ouvre le PDF dans un nouvel onglet ---
-  async function voir(doc: DocumentRow) {
-    const adresse = await getUrlDocument(doc.id);
-    if (!adresse) {
-      afficherMessage({ type: "erreur", texte: MESSAGE_FICHIER_INDISPONIBLE });
-      return;
-    }
-    window.open(adresse, "_blank", "noopener");
-  }
-
-  // --- TÉLÉCHARGER : crée un lien temporaire et clique dessus ---
-  async function telecharger(doc: DocumentRow) {
-    const adresse = await getUrlDocument(doc.id);
-    if (!adresse) {
-      afficherMessage({ type: "erreur", texte: MESSAGE_FICHIER_INDISPONIBLE });
-      return;
-    }
-    const lien = document.createElement("a");
-    lien.href = adresse;
-    lien.download = doc.file_name;
-    document.body.appendChild(lien);
-    lien.click();
-    lien.remove();
-    afficherMessage({ type: "succes", texte: `Téléchargement de « ${doc.file_name} » lancé.` });
-  }
-
-  // --- REMPLACER : 1) on retient le document puis on ouvre le choix de fichier ---
-  function choisirRemplacement(doc: DocumentRow) {
-    setARemplacer(doc);
-    champRemplacement.current?.click();
-  }
-
-  // --- REMPLACER : 2) le fichier est choisi, on l'envoie au service ---
-  async function remplacer(evenement: ChangeEvent<HTMLInputElement>) {
-    const fichier = evenement.target.files?.[0];
-    evenement.target.value = ""; // Permet de rechoisir le même fichier plus tard
-    if (!fichier || !aRemplacer) return;
-
+  async function action(operation: () => Promise<string>) {
+    if (occupe) return;
+    setOccupe(true);
     try {
-      await remplacerDocument(aRemplacer.id, fichier);
-      afficherMessage({ type: "succes", texte: `« ${aRemplacer.file_name} » a été remplacé par « ${fichier.name} ».` });
-      rafraichirNotifications();
-      onChangement();
+      afficherMessage({ type: "succes", texte: await operation() });
     } catch (e) {
-      afficherMessage({ type: "erreur", texte: e instanceof Error ? e.message : "Le remplacement a échoué." });
+      afficherMessage({ type: "erreur", texte: errorMessage(e) });
     } finally {
-      setARemplacer(null);
-    }
-  }
-
-  // --- SUPPRIMER : seulement après « Supprimer » dans la fenêtre de confirmation ---
-  async function confirmerSuppression() {
-    if (!aSupprimer) return;
-    setSuppressionEnCours(true);
-    try {
-      await supprimerDocument(aSupprimer.id);
-      afficherMessage({ type: "succes", texte: `« ${aSupprimer.file_name} » a été supprimé.` });
-      rafraichirNotifications();
-      onChangement();
-    } catch (e) {
-      afficherMessage({ type: "erreur", texte: e instanceof Error ? e.message : "La suppression a échoué." });
-    } finally {
-      setSuppressionEnCours(false);
+      setOccupe(false);
       setASupprimer(null);
+      onChangement();
     }
   }
 
-  // Les fonctions des 4 boutons, transmises au composant Actions.
-  const actions = {
-    onVoir: voir,
-    onTelecharger: telecharger,
-    onRemplacer: choisirRemplacement,
-    onSupprimer: (doc: DocumentRow) => setASupprimer(doc),
-  };
+  async function voir(doc: DocumentRow) {
+    try {
+      const { url } = await getUrlDocument(doc.id);
+      setApercu({doc,url});
+    } catch (e) {
+      afficherMessage({ type: "erreur", texte: errorMessage(e) });
+    }
+  }
+
+  async function telecharger(doc: DocumentRow) {
+    try {
+      const { url } = await getUrlDocument(doc.id);
+      const response = await fetch(url, { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+      if (!response.ok) throw new Error();
+      // L'attribut download est ignoré sur un lien Storage d'une autre origine.
+      const lien = document.createElement("a");
+      lien.href = URL.createObjectURL(await response.blob());
+      lien.download = doc.fileName;
+      document.body.appendChild(lien);
+      lien.click();
+      lien.remove();
+      setTimeout(() => URL.revokeObjectURL(lien.href), 30000);
+    } catch (e) {
+      afficherMessage({ type: "erreur", texte: errorMessage(e) });
+    }
+  }
+
+  function actions(doc: DocumentRow, grand = false) {
+    const verifie = doc.uploadState === "uploaded";
+    return (
+      <fieldset disabled={occupe} className={`flex flex-wrap items-center gap-2 disabled:opacity-60 ${grand ? "" : "justify-center"}`}>
+        {verifie && <>
+          <BoutonIcone titre={`Voir ${doc.fileName}`} Icone={IconeOeil} onClick={() => voir(doc)} grand={grand} />
+          <BoutonIcone titre={`Télécharger ${doc.fileName}`} Icone={IconeTelecharger} onClick={() => telecharger(doc)} grand={grand} />
+        </>}
+        {doc.uploadState !== "deleting" && (
+          <BoutonIcone titre={`Modifier ${doc.fileName}`} Icone={IconeRemplacer} onClick={() => setFormulaire({ document: doc })} grand={grand} />
+        )}
+        <BoutonIcone titre={`Supprimer ${doc.fileName}`} Icone={IconePoubelle} onClick={() => setASupprimer(doc)} grand={grand} danger />
+        {aIndexer(doc) && (
+          <button className={classeAction} onClick={() => action(async () => {
+            const { outcome } = await indexerDocument(doc.id);
+            return outcome === "ready" ? "Déjà indexé." : outcome === "existing" ? "Indexation déjà demandée." : "Indexation en file d’attente.";
+          })}>{doc.status === "failed" ? "Réessayer" : "Indexer"}</button>
+        )}
+        {["awaiting_upload", "validating", "unverified"].includes(doc.uploadState) && (
+          <button className={classeAction} onClick={() => action(async () => {
+            await verifierDocument(doc.id);
+            return "PDF vérifié.";
+          })}>Vérifier</button>
+        )}
+        {doc.uploadState === "awaiting_upload" && doc.uploadedBy === profil.id && (
+          <button className={classeAction} onClick={() => setFormulaire({ document: doc, reprise: true })}>Reprendre</button>
+        )}
+      </fieldset>
+    );
+  }
 
   return (
     <>
-      {/* Champ caché pour le remplacement : seuls les PDF sont proposés */}
-      <input ref={champRemplacement} type="file" accept=".pdf,application/pdf" onChange={remplacer} className="hidden" />
-
+      {apercu && <div role="dialog" aria-modal="true" aria-label={apercu.doc.title} className="fixed inset-0 z-[70] flex flex-col gap-3 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3"><strong>{apercu.doc.title}</strong>
+          <button onClick={()=>voir(apercu.doc)}>Recharger l’aperçu</button>
+          <a href={apercu.url} target="_blank" rel="noopener noreferrer">Ouvrir dans un onglet</a>
+          <button autoFocus onClick={()=>setApercu(null)}>Fermer</button>
+        </div><iframe title={apercu.doc.title} src={apercu.url} referrerPolicy="no-referrer" className="w-full flex-1"/>
+      </div>}
+      {formulaire && <FenetreAjout {...formulaire} onFermer={() => setFormulaire(null)} onAjoute={onChangement} />}
       {/* ORDINATEUR : tableau */}
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left text-[14px]">
@@ -129,20 +127,20 @@ export default function TableauDocuments({ documents, onChangement, afficherTitr
                   <div className="flex items-center gap-2.5">
                     <IconePdf className="h-5 w-5 shrink-0" />
                     <div className="min-w-0">
-                      <p className="truncate text-(--admin-texte)">{doc.file_name}</p>
-                      {afficherTitre && <p className="truncate text-[12px] text-(--admin-texte-doux)">{doc.title}</p>}
+                      <p className="truncate text-(--admin-texte)">{doc.fileName}</p>
+                      {afficherTitre && <p className="truncate text-[12px] text-(--admin-texte-doux)">{doc.title} · {(doc.fileSize ?? doc.expectedSize)?.toLocaleString("fr-FR") ?? "—"} octets</p>}
                     </div>
                   </div>
                 </td>
                 <td className="px-3 py-1.5">
-                  <BadgeCategorie categorie={doc.category} />
+                  <BadgeCategorie categorie={doc.category ?? "Sans catégorie"} />
                 </td>
-                <td className="px-3 py-1.5 whitespace-nowrap text-(--admin-texte)">{formaterDateHeure(doc.created_at)}</td>
+                <td className="px-3 py-1.5 whitespace-nowrap text-(--admin-texte)">{formaterDateHeure(doc.createdAt)}</td>
                 <td className="px-3 py-1.5">
                   <Statut doc={doc} />
                 </td>
                 <td className="px-3 py-1.5">
-                  <Actions doc={doc} {...actions} />
+                  {actions(doc)}
                 </td>
               </tr>
             ))}
@@ -157,17 +155,17 @@ export default function TableauDocuments({ documents, onChangement, afficherTitr
             <div className="flex items-start gap-2.5">
               <IconePdf className="mt-0.5 h-5 w-5 shrink-0" />
               <div className="min-w-0">
-                <p className="text-[14px] break-all text-(--admin-texte)">{doc.file_name}</p>
-                {afficherTitre && <p className="text-[12px] text-(--admin-texte-doux)">{doc.title}</p>}
+                <p className="text-[14px] break-all text-(--admin-texte)">{doc.fileName}</p>
+                {afficherTitre && <p className="text-[12px] text-(--admin-texte-doux)">{doc.title} · {(doc.fileSize ?? doc.expectedSize)?.toLocaleString("fr-FR") ?? "—"} octets</p>}
               </div>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <BadgeCategorie categorie={doc.category} />
+              <BadgeCategorie categorie={doc.category ?? "Sans catégorie"} />
               <Statut doc={doc} />
             </div>
-            <p className="mt-1.5 text-[12px] text-(--admin-texte-doux)">{formaterDateHeure(doc.created_at)}</p>
+            <p className="mt-1.5 text-[12px] text-(--admin-texte-doux)">{formaterDateHeure(doc.createdAt)}</p>
             <div className="mt-3">
-              <Actions doc={doc} {...actions} grand />
+              {actions(doc, true)}
             </div>
           </li>
         ))}
@@ -176,41 +174,20 @@ export default function TableauDocuments({ documents, onChangement, afficherTitr
       {/* Fenêtre de confirmation : « Annuler » garde le document */}
       {aSupprimer && (
         <ConfirmationSuppression
-          nomFichier={aSupprimer.file_name}
-          enCours={suppressionEnCours}
+          nomFichier={aSupprimer.fileName}
+          enCours={occupe}
           onAnnuler={() => setASupprimer(null)}
-          onConfirmer={confirmerSuppression}
+          onConfirmer={() => action(async () => {
+            await supprimerDocument(aSupprimer.id);
+            return "Document supprimé.";
+          })}
         />
       )}
     </>
   );
 }
 
-// Les 4 boutons d'action d'un document (utilisés dans le tableau et dans les cartes).
-function Actions({
-  doc,
-  grand = false,
-  onVoir,
-  onTelecharger,
-  onRemplacer,
-  onSupprimer,
-}: {
-  doc: DocumentRow;
-  grand?: boolean;
-  onVoir: (doc: DocumentRow) => void;
-  onTelecharger: (doc: DocumentRow) => void;
-  onRemplacer: (doc: DocumentRow) => void;
-  onSupprimer: (doc: DocumentRow) => void;
-}) {
-  return (
-    <div className={`flex gap-2 ${grand ? "" : "justify-center"}`}>
-      <BoutonIcone titre={`Voir ${doc.file_name}`} Icone={IconeOeil} onClick={() => onVoir(doc)} grand={grand} />
-      <BoutonIcone titre={`Télécharger ${doc.file_name}`} Icone={IconeTelecharger} onClick={() => onTelecharger(doc)} grand={grand} />
-      <BoutonIcone titre={`Remplacer ${doc.file_name}`} Icone={IconeRemplacer} onClick={() => onRemplacer(doc)} grand={grand} />
-      <BoutonIcone titre={`Supprimer ${doc.file_name}`} Icone={IconePoubelle} onClick={() => onSupprimer(doc)} grand={grand} danger />
-    </div>
-  );
-}
+const classeAction = "rounded-lg bg-(--admin-primaire-clair) px-2 py-1.5 text-xs font-semibold text-(--admin-accent-fonce)";
 
 // Étiquette colorée de la catégorie.
 function BadgeCategorie({ categorie }: { categorie: string }) {
@@ -224,12 +201,28 @@ function BadgeCategorie({ categorie }: { categorie: string }) {
 
 // Point coloré + texte du statut (ready -> « Indexé »).
 function Statut({ doc }: { doc: DocumentRow }) {
+  if (doc.uploadState !== "uploaded") {
+    const libelles = {
+      awaiting_upload: "Envoi incomplet", unverified: "À vérifier", validating: "Vérification en cours",
+      failed: "Envoi refusé", deleting: "Suppression à reprendre",
+    };
+    return <span className="text-[13px]">{libelles[doc.uploadState]}</span>;
+  }
   const { point, texte } = couleursStatut[doc.status];
-  return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap" style={{ color: texte }}>
+  const index = doc.indexing;
+  return (<>
+    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap" style={{ color: `var(--admin-statut, ${texte})` }}>
       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: point }} />
-      {libellesStatut[doc.status]}
+      {doc.indexing?.jobState === "queued" ? "En file" : libellesStatut[doc.status]}
     </span>
+    {index && <details className="text-xs text-(--admin-texte-doux)"><summary>Détails d’indexation</summary>
+      {index.pageCount != null && <p>{index.pageCount} page(s)</p>}
+      {index.chunkCount != null && <p>{index.chunkCount} fragment(s)</p>}
+      {index.model && <p>{index.model} · {index.dimensions} dimensions</p>}
+      {index.durationMs != null && <p>{index.durationMs / 1000} s</p>}
+      {index.errorCode && <p>{index.errorCode === "OCR_REQUIRED" ? "PDF scanné · OCR nécessaire" : index.errorCode}</p>}
+      {index.activeIndexAvailable && doc.status !== "ready" && <p>Index précédent disponible</p>}
+    </details>}</>
   );
 }
 

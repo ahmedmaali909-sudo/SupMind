@@ -1,3 +1,4 @@
+import AnswerFeedback from "./AnswerFeedback";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Message } from "@/components/chatbot/types";
@@ -29,6 +30,7 @@ export default function MessageBubble({ message }: { message: Message }) {
           components={{ img: () => null, a: ({ href, children }) => href
             ? <a href={href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{children}</a> : <span>{children}</span> }}>{message.content}</ReactMarkdown>
       </div>
+      {message.answerId && <AnswerFeedback id={message.answerId} />}
       {message.sources && message.sources.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-2 dark:border-slate-700">
           {message.sources.map((s) => (

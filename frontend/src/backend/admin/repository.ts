@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { AdminDocument, AdminUser, PageResult } from "./types";
+import type { DirectoryUser, AdminDocument, AdminUser, PageResult } from "./types";
 import { AdminError, databaseError } from "./errors";
 import { literalSearch, queryInput } from "./validation";
 import { indexingMetadata } from "./indexing";
@@ -65,4 +65,50 @@ export async function listUsers(db: SupabaseClient, url: string): Promise<PageRe
     data: (data ?? []).map(row => ({ id: row.id, fullName: row.full_name, avatarUrl: safeAvatar(row.avatar_url), role: row.role, createdAt: row.created_at })),
     pagination: pagination(query, count ?? 0),
   };
+}
+
+// Auth Admin ne fournit pas de recherche partielle. Croiser uniquement id/email
+// avec les profils autorisés, puis paginer les résultats (y compris les noms nuls).
+export async function listDirectory(db: SupabaseClient, url: string, signal: AbortSignal): Promise<PageResult<DirectoryUser>> {
+  const query = queryInput(url, "users");
+  const search = query.search.toLowerCase();
+  // Sans filtre, ne lire que la page de profils demandée et arrêter Auth
+  // dès que toutes ses adresses ont été trouvées.
+  const pageProfils = search ? null : await listUsers(db, url);
+  const emails = new Map<string, string>();
+  const batch = 500;
+  for (let page = 1; ; page++) {
+    signal.throwIfAborted();
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: batch });
+    if (error) throw new AdminError(503, "DIRECTORY_UNAVAILABLE", "Annuaire temporairement indisponible.");
+    for (const user of data.users) if (user.email) emails.set(user.id, user.email);
+    if (pageProfils?.data.every(row => emails.has(row.id))) break;
+    if (!data.users.length || (!data.nextPage && data.users.length < batch)) break;
+  }
+  if (pageProfils) return {
+    ...pageProfils,
+    data: pageProfils.data.map(row => ({ ...row, email: emails.get(row.id) ?? null })),
+  };
+  const offset = (query.page - 1) * query.pageSize;
+  const results: DirectoryUser[] = [];
+  let matches = 0;
+  for (let start = 0; ; ) {
+    signal.throwIfAborted();
+    let profiles = db.from("profiles")
+      .select("id,full_name,avatar_url,role,created_at", { count: "exact" });
+    if (query.role) profiles = profiles.eq("role",query.role);
+    const { data,error,count } = await profiles.order("created_at",{ascending:false}).order("id",{ascending:false}).range(start,start+batch-1);
+    if (error) databaseError(error);
+    for (const row of data ?? []) {
+      const email = emails.get(row.id) ?? null;
+      if (search && !row.full_name?.toLowerCase().includes(search) && !email?.toLowerCase().includes(search)) continue;
+      if (matches++ >= offset && results.length < query.pageSize) {
+        results.push({ id: row.id, fullName: row.full_name, avatarUrl: safeAvatar(row.avatar_url),
+          role: row.role, createdAt: row.created_at, email });
+      }
+    }
+    start += data?.length ?? 0;
+    if (!data?.length || start >= (count ?? 0)) break;
+  }
+  return { data: results, pagination: pagination(query, matches) };
 }

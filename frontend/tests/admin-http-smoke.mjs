@@ -31,12 +31,6 @@ try {
     await new Promise(done => setTimeout(done, 250));
   }
   assert.ok(ready, "Local production server did not become ready.");
-  for (const path of ["/dev-admin", "/dev-admin/documents", "/dev-admin/users"]) {
-    const response = await fetch(base + path, { redirect: "manual", signal: AbortSignal.timeout(5000) });
-    assert.equal(response.status, 404, path);
-    assert.equal((await response.text()).includes("DEV ADMIN — Interface temporaire"), false);
-    console.log(`404 ${path}`);
-  }
   const id = "40000000-0000-4000-8000-000000000004";
   const routes = [
     ["GET", "/api/admin/stats"], ["GET", "/api/admin/users"], ["GET", "/api/admin/documents"], ["POST", "/api/admin/documents"],

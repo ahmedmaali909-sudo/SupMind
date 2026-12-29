@@ -1,4 +1,5 @@
 import "server-only";
+import type { ChatPolicy } from "@/lib/auth/chat-policy";
 import { getServerClaims, getServerProfile } from "@/lib/auth/server";
 import { requireSameOrigin } from "../admin/http";
 import { readChatJson } from "./input";
@@ -17,7 +18,7 @@ import { scopeCache } from "./scope-cache";
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", Vary: "Cookie" };
-export async function postChat(request: Request): Promise<Response> {
+export async function postChat(request: Request, onAccepted?: (actor: string, id: string) => void, policyForRequest?: () => Promise<ChatPolicy>): Promise<Response> {
   let language: ChatLanguage = headerLanguage(request.headers.get("accept-language"));
   let release: (() => Promise<void>) | undefined;
   let signal = request.signal;
@@ -41,15 +42,18 @@ export async function postChat(request: Request): Promise<Response> {
       if (error && typeof error === "object" && "status" in error) throw error;
       throw new ChatError(400, "INVALID_REQUEST", "invalid");
     }
-    if (typeof input.message === "string") language = detectLanguage(input.message, language);
     if (typeof input.message !== "string" || !input.message.trim() || input.message.length > 2000
       || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(input.message)
       || typeof input.requestId !== "string" || !UUID.test(input.requestId)
       || typeof input.conversationId !== "string" || !UUID.test(input.conversationId)) throw new ChatError(400, "INVALID_REQUEST", "invalid");
+    const policy = await policyForRequest?.();
+    language = detectLanguage(input.message, policy?.language ?? language);
+    if (policy && (!policy.enabled || policy.maintenance)) throw new ChatError(503,"CHAT_PAUSED");
     const requestId = input.requestId;
     trace.event("input", "completed");
-    release = await trace.span("limits", () => reserveChatRequest(claims.sub, requestId));
+    release = await trace.span("limits", () => reserveChatRequest(claims.sub, requestId, policy?.rate));
     signal.throwIfAborted();
+    onAccepted?.(claims.sub, requestId);
     const generate = createGenerator(language, signal, config.maxOutputTokens, { diagnostics: trace });
     const response = await answerQuestion(input.message, language, generate, retrieveForAuthenticatedUser, signal, { diagnostics: trace,
       scopeCache: { read: text => scopeCache.read(claims.sub, language, text), write: (text, decision) => scopeCache.write(claims.sub, language, text, decision) } });

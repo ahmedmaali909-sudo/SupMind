@@ -1,56 +1,27 @@
 "use client";
 
-// Mémoire partagée par toutes les pages /admin :
-// - le profil de l'administrateur connecté (nom, rôle) ;
-// - les notifications de la cloche ;
-// - le message affiché en bas de l'écran après une action.
-// Les données viennent toujours de services.ts.
-
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { onAuthChange } from "@/lib/auth/client";
+import type { Profile } from "@/lib/auth/types";
 import MessageAlerte, { type Message } from "./MessageAlerte";
-import {
-  getNotifications,
-  getProfilConnecte,
-  marquerNotificationsLues,
-  type NotificationAdmin,
-  type ProfileRow,
-} from "./services";
 
 type ValeurAdmin = {
-  profil: ProfileRow | null;
-  notifications: NotificationAdmin[];
-  rafraichirNotifications: () => void; // À appeler après chaque action sur un PDF
-  marquerToutLu: () => void;
+  profil: Pick<Profile, "id" | "full_name" | "role">;
   afficherMessage: (message: Message) => void;
 };
 
 const AdminContext = createContext<ValeurAdmin | null>(null);
 
-export function AdminProvider({ children }: { children: ReactNode }) {
-  const [profil, setProfil] = useState<ProfileRow | null>(null);
-  const [notifications, setNotifications] = useState<NotificationAdmin[]>([]);
+export function AdminProvider({ children, profil }: { children: ReactNode; profil: ValeurAdmin["profil"] }) {
   const [message, setMessage] = useState<Message | null>(null);
+  const [sessionTerminee, setSessionTerminee] = useState(false);
 
-  // Relit les notifications depuis services.ts.
-  const rafraichirNotifications = useCallback(() => {
-    getNotifications()
-      .then(setNotifications)
-      .catch(() => {}); // En cas d'erreur, on garde simplement l'ancienne liste
-  }, []);
-
-  const marquerToutLu = useCallback(() => {
-    marquerNotificationsLues()
-      .then(setNotifications)
-      .catch(() => {});
-  }, []);
-
-  // Au premier affichage : on charge le profil et les notifications.
-  useEffect(() => {
-    getProfilConnecte()
-      .then(setProfil)
-      .catch(() => {});
-    rafraichirNotifications();
-  }, [rafraichirNotifications]);
+  useEffect(() => onAuthChange((event, id) => {
+    if (event === "SIGNED_OUT" || id !== profil.id) {
+      setSessionTerminee(true);
+      window.location.replace("/auth/login");
+    }
+  }, { defer: false }), [profil.id]);
 
   // Les messages de succès et d'information disparaissent seuls après 4 secondes.
   // Les messages d'erreur restent jusqu'à ce qu'on les ferme.
@@ -60,9 +31,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(minuteur);
   }, [message]);
 
+  if (sessionTerminee) return null;
   return (
     <AdminContext.Provider
-      value={{ profil, notifications, rafraichirNotifications, marquerToutLu, afficherMessage: setMessage }}
+      value={{ profil, afficherMessage: setMessage }}
     >
       {children}
 

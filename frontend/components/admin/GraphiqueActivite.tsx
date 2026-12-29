@@ -22,9 +22,8 @@ function pasArrondi(maximum: number): number {
   return 10 * puissance;
 }
 
-export default function GraphiqueActivite({ points }: { points: PointActivite[] }) {
-  // Sécurité : sans point, il n'y a rien à dessiner (la page affiche alors un message).
-  if (points.length === 0) return null;
+export default function GraphiqueActivite({ points, periode }: { points: PointActivite[]; periode: 7 | 30 }) {
+  if (points.length === 0) return <p className="grid min-h-40 place-items-center text-sm text-(--admin-texte-doux)">Indisponible</p>;
 
   const largeurUtile = LARGEUR - MARGE.gauche - MARGE.droite;
   const hauteurUtile = HAUTEUR - MARGE.haut - MARGE.bas;
@@ -35,7 +34,7 @@ export default function GraphiqueActivite({ points }: { points: PointActivite[] 
   const graduations = [0, 1, 2, 3, 4].map((i) => pas * i);
 
   // Position de chaque point dans le dessin.
-  const x = (i: number) => MARGE.gauche + (points.length === 1 ? 0 : (i * largeurUtile) / (points.length - 1));
+  const x = (i: number) => MARGE.gauche + ((periode - points.length + i) * largeurUtile) / (periode - 1);
   const y = (valeur: number) => MARGE.haut + hauteurUtile * (1 - valeur / maximum);
 
   // Courbe arrondie : entre deux points, on trace une courbe de Bézier
@@ -48,7 +47,7 @@ export default function GraphiqueActivite({ points }: { points: PointActivite[] 
   // Zone colorée sous la courbe : la courbe + retour sur la ligne du bas.
   const zone = `${courbe} L ${x(points.length - 1)} ${bas} L ${x(0)} ${bas} Z`;
 
-  const surSeptJours = points.length <= 7;
+  const surSeptJours = periode === 7;
 
   // Texte sous chaque point : « Lun » sur 7 jours, « 26/12 » une fois sur 5 sur 30 jours.
   function etiquette(i: number): string | null {

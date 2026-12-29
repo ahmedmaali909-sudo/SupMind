@@ -2,7 +2,7 @@
 
 > État courant des fournisseurs et essais réels : [stabilisation du 28 décembre 2026](provider-stabilization.md). Les observations d'absence d'inférence réelle et les anciens délais/ordres ci-dessous concernent l'implémentation initiale.
 
-La Phase 4 prolonge les phases 1–3 sans réindexation ni modification des documents distants. Elle remplace les réponses de démonstration dans **`/chatbot`**, conserve le design de Siham, l'authentification, Brevo, les thèmes, la navigation et le dev-admin. Aucun `/dev-chat` n'est créé. Aucune opération SQL distante, aucun déploiement et aucun appel réel de génération n'ont été exécutés pendant l'implémentation.
+La Phase 4 prolonge les phases 1–3 sans réindexation ni modification des documents distants. Elle remplace les réponses de démonstration dans **`/chatbot`**, conserve le design de Siham, l'authentification, Brevo, les thèmes, la navigation et l’administration. Aucun `/dev-chat` n'est créé. Aucune opération SQL distante, aucun déploiement et aucun appel réel de génération n'ont été exécutés pendant l'implémentation.
 
 ## Architecture complète
 

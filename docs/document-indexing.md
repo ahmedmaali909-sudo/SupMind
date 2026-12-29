@@ -97,7 +97,7 @@ $env:INDEXING_WORKER_ENABLED = "true"
 npm run index:worker
 ```
 
-Dans un autre terminal, lancer `npm run dev`, puis se connecter avec un vrai profil admin et ouvrir `/dev-admin/documents`. Le dev-admin est volontairement indisponible en production. Retrouver **la fiche existante** `plan-orientation-strategique-supnum-2026-2030.pdf` et cliquer **Indexer le document**. Ne pas utiliser Upload pour la dupliquer. Le statut passe à En traitement, avec une mention de file tant que le worker n'a pas revendiqué la tâche. La page interroge le vrai état toutes les cinq secondes pendant le traitement.
+Dans un autre terminal, lancer `npm run dev`, puis se connecter avec un vrai profil admin et ouvrir `/admin/documents`. Retrouver **la fiche existante** `plan-orientation-strategique-supnum-2026-2030.pdf` et cliquer **Indexer le document**. Ne pas utiliser Upload pour la dupliquer. Le statut passe à En traitement, avec une mention de file tant que le worker n'a pas revendiqué la tâche. La page interroge le vrai état toutes les cinq secondes pendant le traitement.
 
 Attendre `Prêt`, puis contrôler **11 pages**, nombre réel de fragments, modèle, 384 dimensions et durée réelle. Si un échec survient, relever le code sûr affiché ; corriger la cause et utiliser **Réessayer l'indexation** sur la même fiche. Une interruption brutale peut laisser la tâche En traitement jusqu'à expiration du bail de deux minutes ; redémarrer le worker pour la reprendre. Un PDF scanné doit échouer avec `OCR_REQUIRED`, jamais avec un faux succès.
 
@@ -190,10 +190,10 @@ Adapter le chemin du fichier protégé sur Linux. Prévoir une machine disposant
 - Pipeline : `frontend/src/backend/documents/{types,limits,errors,extract,clean,chunk,process,download,worker-client,worker,engine}.ts`.
 - Modèle/recherche : `frontend/src/backend/ai/{config,embeddings,retrieve}.ts`.
 - API : `frontend/src/backend/admin/{api,indexing,repository,types}.ts`, `frontend/app/api/admin/documents/[id]/process/route.ts`.
-- Dev-admin seulement : `frontend/components/dev-admin/{Documents.tsx,api.ts}`.
+- Interface : `frontend/components/admin/TableauDocuments.tsx`.
 - CLI : `frontend/scripts/{indexing-worker,indexing-engine,embedding-smoke,indexing-local-smoke,retrieval-smoke}.ts`, `retrieval-local-smoke.mjs`, `create-indexing-fixtures.mjs`.
 - Tests : `frontend/tests/indexing-{api,embeddings,engine,pdf,sql,worker}.test.mjs`, `frontend/tests/admin-json.test.mjs`, helpers `fixtures/{indexing-db,indexing-load}.mjs`, PDFs et licence dans `fixtures/indexing/` ; extension minimale du SDK de test `fixtures/admin.mjs`.
-- Configuration : `.gitignore`, `frontend/{package.json,package-lock.json,.env.example,.dockerignore,Dockerfile.indexing}` ; documentation du présent fichier et liens dans `docs/admin-api.md`, `docs/dev-admin.md`.
+- Configuration : `.gitignore`, `frontend/{package.json,package-lock.json,.env.example,.dockerignore,Dockerfile.indexing}` ; documentation du présent fichier et liens dans `docs/admin-api.md`, `docs/admin-verification.md`.
 - Runtime installé : `@huggingface/transformers@4.3.2`, `unpdf@3.1.0`, `tsx@4.23.16`, `server-only@0.0.1`. Dev/test : `@electric-sql/pglite@0.6.4`, `@electric-sql/pglite-pgvector@0.2.0`, `pdf-lib@1.17.1`, `@pdf-lib/fontkit@1.1.1`. Autres dépendances existantes conservées.
 
 ## Reste avant Phase 4

@@ -1,7 +1,7 @@
 import "server-only";
 import { adminRoute, json, readJson } from "./http";
 import { cleanupDocuments, completeDocument, deleteDocument, initiateDocument, previewDocument, resumeDocument, updateDocument } from "./documents";
-import { documentDto, getDocument, listDocuments, listUsers } from "./repository";
+import { documentDto, getDocument, listDocuments, listUsers, listDirectory } from "./repository";
 import { getStats } from "./stats";
 import { documentId, invalid, objectBody } from "./validation";
 import { enqueueIndexing, indexingMetadata } from "./indexing";
@@ -16,6 +16,18 @@ async function emptyBody(request: Request) {
 
 export const stats = (request: Request) => adminRoute(request, async ({ db }) => { noQuery(request); return json(await getStats(db)); });
 export const users = (request: Request) => adminRoute(request, async ({ db }) => json(await listUsers(db, request.url)));
+// La recherche par e-mail reste dans le corps JSON, hors des URL de requête.
+export const directory = (request: Request) => adminRoute(request, async ({ db }) => {
+  noQuery(request);
+  const { page, search, filterRole } = objectBody(await readJson(request), ["page", "search","filterRole"]);
+  if (!Number.isSafeInteger(page) || typeof search !== "string") invalid();
+  const url = new URL(request.url);
+  if (filterRole !== undefined && typeof filterRole !== "string") invalid();
+  if (filterRole) url.searchParams.set("role", filterRole);
+  url.searchParams.set("search", search);
+  url.searchParams.set("page", String(page));
+  return json(await listDirectory(db, url.href, request.signal));
+});
 export const documents = (request: Request) => adminRoute(request, async ({ db }) => json(await listDocuments(db, request.url)));
 export const create = (request: Request) => adminRoute(request, async ({ db, adminId }) => { noQuery(request); return json(await initiateDocument(db, adminId, await readJson(request)), 201); });
 export const detail = (request: Request, id: string) => adminRoute(request, async ({ db }) => { noQuery(request); return json((await indexingMetadata(db, [documentDto(await getDocument(db, documentId(id)))]))[0]); });

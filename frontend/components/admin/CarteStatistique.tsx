@@ -33,15 +33,15 @@ export default function CarteStatistique({ libelle, indicateur, Icone, couleur, 
       {indicateur ? (
         <div className="relative min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-1.5">
-            <p className="text-[26px] leading-[30px] font-bold text-(--admin-texte)">{indicateur.valeur}</p>
-            <p
+            <p className={`leading-[30px] font-bold text-(--admin-texte) ${indicateur.valeur.length > 8 ? "text-[14px]" : "text-[26px]"}`}>{indicateur.valeur}</p>
+            {indicateur.tendance && <p
               className={`flex items-center gap-0.5 text-[12px] font-semibold whitespace-nowrap ${
-                indicateur.hausse ? "text-(--admin-accent-fonce)" : "text-(--admin-danger)"
+                indicateur.hausse === undefined ? "text-(--admin-texte-doux)" : indicateur.hausse ? "text-(--admin-accent-fonce)" : "text-(--admin-danger)"
               }`}
             >
-              {indicateur.hausse ? <IconeFlecheHaut className="h-3 w-3" /> : <IconeFlecheBas className="h-3 w-3" />}
+              {indicateur.hausse === undefined ? null : indicateur.hausse ? <IconeFlecheHaut className="h-3 w-3" /> : <IconeFlecheBas className="h-3 w-3" />}
               {indicateur.tendance}
-            </p>
+            </p>}
           </div>
           <p className="text-[12px] leading-4 text-(--admin-texte-doux)">{libelle}</p>
         </div>

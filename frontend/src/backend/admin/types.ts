@@ -25,6 +25,26 @@ export interface AdminUser {
   role: "student" | "admin";
   createdAt: string;
 }
+export interface DirectoryUser extends AdminUser { email: string | null }
+export interface AdminActivity {
+  start: string;
+  days: { date: string; questions: number }[];
+  active: number;
+  previousActive: number;
+  usersDelta: number;
+  docsDelta: number;
+  satisfaction: number | null;
+}
+export interface AdminInbox {
+  unread: number;
+  items: {
+    id: number;
+    kind: "registration" | "upload" | "deletion" | "completed" | "failed";
+    title: string | null;
+    created_at: string;
+    read: boolean;
+  }[];
+}
 export interface Pagination { page: number; pageSize: number; total: number; totalPages: number }
 export interface PageResult<T> { data: T[]; pagination: Pagination }
 export interface AdminStats {

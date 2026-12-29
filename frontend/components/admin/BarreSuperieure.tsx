@@ -1,24 +1,31 @@
 "use client";
 
-// Barre du haut (compacte) : bouton du menu (téléphone), étiquette « Données simulées »,
-// cloche des notifications et menu du profil.
-
+import { Moon, Sun } from "lucide-react";
+import { signOut } from "@/lib/auth/client";
 import { useState } from "react";
 import { useAdmin } from "./AdminContext";
-import { initiales } from "./format";
+import { initiales, libellesRole } from "./format";
 import { IconeChevronBas, IconeMenu } from "./Icones";
 import Notifications from "./Notifications";
 
-export default function BarreSuperieure({ onOuvrirMenu }: { onOuvrirMenu: () => void }) {
+export default function BarreSuperieure({ dark,toggle,onOuvrirMenu }: { dark:boolean; toggle:()=>void; onOuvrirMenu: () => void }) {
   const { profil, afficherMessage } = useAdmin();
   const [menuProfilOuvert, setMenuProfilOuvert] = useState(false);
 
-  const nom = profil?.full_name ?? "…";
+  const nom = profil.full_name?.trim() || libellesRole[profil.role];
+  const [deconnexion, setDeconnexion] = useState(false);
 
-  // Actions du menu du profil : pas encore disponibles (gérées plus tard par l'équipe auth).
-  function fonctionAVenir(texte: string) {
-    setMenuProfilOuvert(false);
-    afficherMessage({ type: "info", texte });
+  async function quitter() {
+    if (deconnexion) return;
+    setDeconnexion(true);
+    try {
+      const result = await signOut();
+      if (result.error) throw new Error();
+      window.location.replace("/auth/login");
+    } catch {
+      setDeconnexion(false);
+      afficherMessage({ type: "erreur", texte: "Déconnexion impossible. Réessayez." });
+    }
   }
 
   return (
@@ -34,13 +41,13 @@ export default function BarreSuperieure({ onOuvrirMenu }: { onOuvrirMenu: () => 
           <IconeMenu className="h-6 w-6" />
         </button>
 
-        {/* Rappel : rien n'est encore connecté au backend */}
         <span className="rounded-full border border-dashed border-(--admin-accent-fonce) bg-white px-2.5 py-0.5 text-[12px] font-semibold text-(--admin-accent-fonce)">
-          Données simulées
+          Administration
         </span>
       </div>
 
       <div className="flex items-center gap-2 md:gap-4">
+        <button type="button" onClick={toggle} aria-pressed={dark} aria-label={dark ? "Activer le thème clair" : "Activer le thème sombre"} className="rounded-full p-2">{dark ? <Sun size={19}/> : <Moon size={19}/>}</button>
         <Notifications />
 
         <span className="hidden h-8 w-px bg-slate-300 sm:block" />
@@ -60,7 +67,7 @@ export default function BarreSuperieure({ onOuvrirMenu }: { onOuvrirMenu: () => 
             {/* Nom et rôle : cachés sur téléphone pour gagner de la place */}
             <span className="hidden leading-tight sm:block">
               <span className="block text-[14px] font-semibold text-(--admin-texte)">{nom}</span>
-              <span className="block text-[12px] text-(--admin-texte-doux)">Professeur / Admin</span>
+              <span className="block text-[12px] text-(--admin-texte-doux)">{libellesRole[profil.role]}</span>
             </span>
             <IconeChevronBas className="hidden h-4 w-4 text-(--admin-texte) sm:block" />
           </button>
@@ -76,14 +83,18 @@ export default function BarreSuperieure({ onOuvrirMenu }: { onOuvrirMenu: () => 
               <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-xl border border-(--admin-bordure) bg-white py-1 shadow-xl">
                 <button
                   type="button"
-                  onClick={() => fonctionAVenir("Mon profil : fonction à venir.")}
+                  onClick={() => {
+                    setMenuProfilOuvert(false);
+                    afficherMessage({ type: "info", texte: nom + " · " + libellesRole[profil.role] });
+                  }}
                   className="block w-full px-4 py-2 text-left text-[14px] text-(--admin-texte) hover:bg-(--admin-fond)"
                 >
                   Mon profil
                 </button>
                 <button
                   type="button"
-                  onClick={() => fonctionAVenir("Déconnexion : fonction à venir (gérée par l'équipe auth).")}
+                  disabled={deconnexion}
+                  onClick={quitter}
                   className="block w-full px-4 py-2 text-left text-[14px] text-red-700 hover:bg-red-50"
                 >
                   Se déconnecter

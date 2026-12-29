@@ -1,9 +1,8 @@
 # API administrateur permanente — SupMind
 
-Cette API est indépendante de l'interface temporaire. Les points d'entrée sont
+Les points d’entrée sont
 dans `frontend/app/api/admin`, les services dans `frontend/src/backend/admin`,
-et les adaptateurs Storage dans `frontend/lib/storage`. Aucun module permanent
-n'importe `/dev-admin`. Les exemples ci-dessous sont des formats de contrat,
+et les adaptateurs Storage dans `frontend/lib/storage`. Les exemples ci-dessous sont des formats de contrat,
 pas des résultats d'intégration Supabase.
 
 ## Préparation manuelle
@@ -33,7 +32,7 @@ pas des résultats d'intégration Supabase.
    Le fichier de préparation Storage `001` utilise maintenant 20 Mio ; ne pas le
    réappliquer à un bucket déjà correctement configuré.
 
-Les seuls nouveaux droits SQL concernent la nouvelle table de nettoyage : RLS
+La migration 002 protège la table de nettoyage avec RLS
 activée, aucun accès `PUBLIC`, `anon` ou `authenticated`, accès `service_role`.
 Les opérations passent toujours par une vérification serveur administrateur.
 
@@ -58,7 +57,7 @@ Les opérations passent toujours par une vérification serveur administrateur.
   Next.js ; sans ce format JSON, la validation répond `415 JSON_REQUIRED`.
   L'adaptateur `adminFetch` applique ce format automatiquement aux mutations.
 - Toutes les réponses portent `Cache-Control: private, no-store`. Aucun contenu
-  de conversation, e-mail, mot de passe, jeton Auth ou secret serveur n'est retourné.
+  de conversation, mot de passe, jeton Auth ou secret serveur n'est retourné.
 - Les erreurs SDK et les URL signées ne sont jamais journalisées par ces modules.
 
 Les types canoniques se trouvent dans
@@ -78,6 +77,10 @@ type UploadState = "unverified" | "awaiting_upload" | "validating" | "uploaded" 
 | Méthode et chemin | Corps | Réponse réussie |
 | --- | --- | --- |
 | `GET /api/admin/stats` | Aucun | `AdminStats`, 200 |
+| `GET /api/admin/activity` | Aucun | Questions par jour UTC, étudiants distincts, variations et satisfaction |
+| `GET /api/admin/notifications` | Aucun | 50 dernières notifications et total non lu |
+| `POST /api/admin/notifications` | `{"id":42}` ou `{"id":"all"}` | État de lecture pour cet administrateur |
+| `POST /api/admin/users` | `{"page":1,"search":""}` | Profils et e-mails, 20 par page |
 | `GET /api/admin/users` | Aucun | `PageResult<AdminUser>`, 200 |
 | `GET /api/admin/documents` | Aucun | `PageResult<AdminDocument>`, 200 |
 | `POST /api/admin/documents` | Déclaration du PDF | `UploadResult`, 201 |
@@ -130,8 +133,34 @@ Exemple : `GET /api/admin/users?page=1&pageSize=20&search=Ahmed&role=student`.
 ```
 
 Les avatars renvoyés sont uniquement des URL HTTPS sans identifiants intégrés.
-Les profils sont en lecture seule ; l'API n'appelle pas la liste des utilisateurs
-Auth et n'expose pas leurs e-mails ou métadonnées privées.
+Les profils sont en lecture seule. GET reste réservé aux données de profil.
+Pour l'annuaire officiel, POST interroge Supabase Auth Admin côté serveur et joint les
+e-mails par identifiant. La recherche sur le nom et l'adresse précède la pagination.
+Le texte recherché reste dans le JSON. Aucune métadonnée Auth supplémentaire ne sort du serveur.
+
+### Activité et notifications
+
+Après les migrations 001 à 004, ouvrir le SQL Editor Supabase avec le rôle postgres,
+relire puis exécuter manuellement [005_admin_analytics_notifications.sql](../database/migrations/005_admin_analytics_notifications.sql).
+Les tables privées ont RLS sans accès direct. Seuls les appels serveur autorisés
+peuvent utiliser les trois fonctions publiques. Aucun nouveau secret à configurer.
+
+Une question correspond à une soumission acceptée par le serveur après validation et
+limitation, même si la réponse échoue. Après la réponse, Next.js enregistre l'identifiant
+du profil et de la requête, le statut étudiant et l'heure UTC. Un échec de collecte
+produit QUESTION_ANALYTICS_UNAVAILABLE sans interrompre le chat. Aucun historique local
+n'est importé. La suppression du profil supprime ses événements.
+
+Les périodes comprennent aujourd'hui et les 6 ou 29 jours précédents en UTC. Les
+tendances comparent les périodes consécutives, sauf référence nulle ou incomplète.
+Les variations des stocks de profils et documents incluent les suppressions.
+Les étudiants actifs sont les étudiants distincts ayant envoyé au moins une question
+sur sept jours. La satisfaction est la part de votes positifs parmi les événements
+évalués (champ satisfied non nul). Le chatbot ne collecte pas encore de votes.
+
+Les notifications commencent à l'installation. Elles proviennent des créations de profils
+étudiants, validations de PDF, suppressions et transitions finales des tâches d'indexation.
+La cloche se rafraîchit à l'ouverture et toutes les 30 secondes dans l'onglet visible.
 
 ### Documents, recherche et modifications
 
@@ -316,7 +345,7 @@ Les tests isolent Supabase avec des fixtures et contrôlent le vrai code des rou
 services, helpers d'autorisation et adaptateurs. Ils ne prouvent pas la disponibilité
 du schéma distant, les politiques effectivement déployées, les lectures HTTP Range,
 la livraison Brevo ou un envoi TUS réel. Ces points nécessitent les tests manuels
-autorisés de [dev-admin.md](dev-admin.md). Aucun compte ou fichier de production
+autorisés de [admin-verification.md](admin-verification.md). Aucun compte ou fichier de production
 n'a été créé, modifié ou supprimé pendant les tests automatisés.
 
 ## Extension Phase 3

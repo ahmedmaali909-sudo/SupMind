@@ -57,3 +57,23 @@ test("aborted requests never become validation errors or reach a generation prov
   const response = await h.post(new Request(original, { signal: cancel.signal }));
   assert.equal(response.status, 499); assert.equal((await response.json()).error.code, "REQUEST_CANCELLED"); assert.equal(h.calls, 0);
 });
+
+test("only accepted chat submissions emit one analytics event with verified actor and request UUID", async () => {
+  const h = harness(), events = [], id = randomUUID();
+  const accepted = (...args) => events.push(args);
+  assert.equal((await h.post(h.request({ message: "" }), accepted)).status, 400);
+  assert.equal((await h.post(h.request({ requestId: id }), accepted)).status, 200);
+  assert.equal((await h.post(h.request({ requestId: id }), accepted)).status, 409);
+  assert.deepEqual(events, [[USER, id]]);
+});
+
+test("configured chat policy blocks submissions before AI calls and enforces the lower account limit", async () => {
+  const h=harness();
+  const policy={enabled:true,maintenance:false,rate:1,language:"en"};
+  for (const change of [{enabled:false},{maintenance:true}]) {
+    assert.equal((await h.post(h.request(),undefined,async()=>({...policy,...change}))).status,503);
+    assert.equal(h.calls,0);
+  }
+  assert.equal((await h.post(h.request(),undefined,async()=>policy)).status,200);
+  assert.equal((await h.post(h.request(),undefined,async()=>policy)).status,429);
+});

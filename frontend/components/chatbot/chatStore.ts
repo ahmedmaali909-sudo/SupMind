@@ -12,6 +12,7 @@ function isMessage(value: unknown): value is Message {
   const message = value as Message;
   return UUID.test(message.id) && (message.role === "user" || message.role === "assistant")
     && typeof message.content === "string"
+    && (message.answerId === undefined || (typeof message.answerId === "string" && UUID.test(message.answerId)))
     && (message.sources === undefined || (Array.isArray(message.sources)
       && message.sources.every((source) => source && typeof source.file === "string"
         && (source.page === undefined || (Number.isInteger(source.page) && source.page > 0))
@@ -127,7 +128,7 @@ export function createConversationStore(userId: string) {
       const submission = Object.freeze({ conversationId, requestId: newId() });
       requests.set(conversationId, submission); return submission;
     },
-    completeSubmission(submission: Submission, reply: Pick<Message, "content" | "sources">): boolean {
+    completeSubmission(submission: Submission, reply: Pick<Message, "content" | "sources" | "answerId">): boolean {
       if (!active || requests.get(submission.conversationId) !== submission) return false;
       requests.delete(submission.conversationId);
       const all = read();

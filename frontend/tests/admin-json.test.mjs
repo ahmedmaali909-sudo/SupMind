@@ -9,7 +9,7 @@ import ts from "typescript";
 import { ADMIN, STUDENT, PDF, adminHarness } from "./fixtures/admin.mjs";
 
 const { NextRequestAdapter } = createRequire(import.meta.url)("next/dist/server/web/spec-extension/adapters/next-request.js");
-const frontendFile = new URL("../components/dev-admin/api.ts", import.meta.url);
+const frontendFile = new URL("../lib/admin-api.ts", import.meta.url);
 const frontendPresent = existsSync(frontendFile);
 const declaration = { title: "PDF transport fixture", category: null, fileName: "fixture.pdf", fileSize: PDF.length, contentType: "application/pdf" };
 
@@ -55,6 +55,7 @@ async function bridge(context) {
       const path = new URL(request.url).pathname;
       let response;
       if (path === "/api/admin/stats") response = await h.api.stats(request);
+      else if (path === "/api/admin/users") response = await h.api.users(request);
       else if (path === "/api/admin/documents/cleanup") response = await h.api.cleanup(request);
       else if (path === "/api/admin/documents") response = await (request.method === "POST" ? h.api.create(request) : h.api.documents(request));
       else {
@@ -219,4 +220,75 @@ test("frontend-format requests keep server admin, session and origin checks inta
   assert.equal(response.status, 403);
   assert.equal((await response.json()).error.code, "ORIGIN_FORBIDDEN");
   assert.equal(row.upload_state, "awaiting_upload");
+});
+
+function officialServices(b) {
+  const source = readFileSync(new URL("../components/admin/services.ts", import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
+  const exports = {};
+  runInNewContext(outputText, {
+    exports,
+    require(name) {
+      if (name === "@/lib/admin-api") return b.frontendClient();
+      assert.equal(name, "@/lib/storage/upload");
+      return {
+        async validateLocalPdf(file) { assert.equal(file.size, PDF.length); },
+        startPdfUpload(file, plan, adminId, progress) {
+          assert.equal(adminId, ADMIN);
+          assert.equal(plan.fileName, file.name);
+          b.h.putObject(plan.path);
+          progress(file.size, file.size);
+          return { completion: Promise.resolve() };
+        },
+      };
+    },
+  });
+  return exports;
+}
+
+test("official admin uses the real JSON contracts for PDF management and statistics", async context => {
+  const b = await bridge(context), api = officialServices(b);
+  const file = { name: declaration.fileName, size: PDF.length };
+  const doc = await api.ajouterDocument(file, "Test", "Cours", ADMIN, new AbortController().signal, () => {});
+  assert.equal(doc.uploadState, "uploaded");
+  assert.equal((await api.getDocuments())[0].fileName, file.name);
+  assert.equal((await api.getStatistiques()).documents, 1);
+  assert.equal((await api.modifierDocument(doc.id, "Correction", "")).category, null);
+  assert.equal((await api.getDocuments())[0].title, "Correction");
+  assert.equal((await api.getUrlDocument(doc.id)).expiresIn, 60);
+  await api.supprimerDocument(doc.id);
+  assert.equal((await api.getDocuments()).length, 0);
+});
+
+test("official admin resumes the same document and queues failed indexes only once", async context => {
+  const b = await bridge(context), api = officialServices(b);
+  const { row, result } = await b.seed();
+  assert.equal(api.aIndexer(result.document), false);
+  const file = { name: declaration.fileName, size: PDF.length };
+  const doc = await api.ajouterDocument(file, "", "", ADMIN, new AbortController().signal, () => {}, result.document);
+  assert.equal(doc.id, row.id);
+  assert.equal(b.h.tables.documents.length, 1);
+  row.status = "failed";
+  b.h.rpc = async name => {
+    if (name === "get_document_indexing_status") return { data: [], error: null };
+    assert.equal(name, "enqueue_document_indexing_job");
+    row.status = "processing";
+    return { data: { outcome: "enqueued" }, error: null };
+  };
+  assert.equal(await api.actualiserIndexation(), 1);
+  assert.equal(await api.actualiserIndexation(), 0);
+  assert.equal(b.requests.filter(r => r.path.endsWith("/process")).length, 1);
+});
+
+test("official admin user search and data services enforce server roles", async context => {
+  const b = await bridge(context), api = officialServices(b);
+  const search = () => b.frontendClient().adminFetch("/api/admin/users?search=Etudiant&page=1&pageSize=20");
+  const users = await search();
+  assert.equal(users.pagination.total, 1);
+  assert.equal(users.data[0].fullName, "Etudiant Test");
+  assert.equal((await api.getStatistiques()).administrators, 2);
+  b.h.userId = STUDENT;
+  for (const call of [search, api.getStatistiques, api.getDocuments]) {
+    await assert.rejects(call(), error => error.status === 403);
+  }
 });

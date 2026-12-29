@@ -1,23 +1,59 @@
 "use client";
 
-// Cloche des notifications : badge rouge (nombre de non lues), liste, « Tout marquer comme lu ».
-
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { adminFetch, errorMessage, useAdminData } from "@/lib/admin-api";
+import type { AdminInbox } from "@/src/backend/admin/types";
 import { useAdmin } from "./AdminContext";
 import { formaterDateHeure } from "./format";
 import { IconeCloche } from "./Icones";
 
-export default function Notifications() {
-  const { notifications, marquerToutLu } = useAdmin();
-  const [ouverte, setOuverte] = useState(false);
+const libelles = {
+  registration: "Nouvelle inscription étudiante",
+  upload: "PDF ajouté",
+  deletion: "Document supprimé",
+  completed: "Indexation terminée",
+  failed: "Échec de l’indexation",
+};
 
-  const nonLues = notifications.filter((n) => !n.lue).length;
+export default function Notifications() {
+  const [ouverte, setOuverte] = useState(false);
+  const [enCours, setEnCours] = useState(false);
+  const { afficherMessage } = useAdmin();
+  const { data, refreshQuietly, error } = useAdminData<AdminInbox>("/api/admin/notifications");
+  const nonLues = data?.unread ?? 0;
+  const notifications = data?.items ?? [];
+  const action = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden && !action.current) refreshQuietly();
+    }, 30000);
+    return () => {
+      clearInterval(timer);
+      action.current?.abort();
+    };
+  }, [refreshQuietly]);
+
+  async function marquer(id: number | "all") {
+    if (action.current) return;
+    const controller = new AbortController();
+    action.current = controller;
+    setEnCours(true);
+    try {
+      await adminFetch("/api/admin/notifications", { method: "POST", body: { id }, signal: controller.signal });
+      refreshQuietly();
+    } catch (e) {
+      if (!controller.signal.aborted) afficherMessage({ type: "erreur", texte: errorMessage(e) });
+    } finally {
+      action.current = null;
+      setEnCours(false);
+    }
+  }
 
   return (
     <div className="relative">
       <button
         type="button"
-        onClick={() => setOuverte(!ouverte)}
+        onClick={() => { if (!ouverte) refreshQuietly(); setOuverte(!ouverte); }}
         aria-expanded={ouverte}
         aria-label={`Notifications (${nonLues} non lue(s))`}
         className="relative rounded-full p-2 text-(--admin-texte) hover:bg-black/5"
@@ -45,8 +81,8 @@ export default function Notifications() {
               <p className="text-[14px] font-semibold text-(--admin-texte)">Notifications</p>
               <button
                 type="button"
-                onClick={marquerToutLu}
-                disabled={nonLues === 0}
+                onClick={() => marquer("all")}
+                disabled={enCours || nonLues === 0}
                 className="text-[13px] font-semibold text-(--admin-accent-fonce) hover:underline disabled:text-slate-400 disabled:no-underline"
               >
                 Tout marquer comme lu
@@ -54,19 +90,21 @@ export default function Notifications() {
             </div>
 
             {notifications.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[14px] text-(--admin-texte-doux)">Aucune notification.</p>
+              <p className="px-4 py-6 text-center text-[14px] text-(--admin-texte-doux)">{error ? "Indisponible" : data ? "Aucune notification." : "Chargement…"}</p>
             ) : (
               <ul className="max-h-80 divide-y divide-(--admin-bordure) overflow-y-auto">
                 {notifications.map((n) => (
-                  <li key={n.id} className={`flex gap-3 px-4 py-2.5 ${n.lue ? "" : "bg-(--admin-primaire-clair)/60"}`}>
-                    {/* Point vert = non lue */}
-                    <span
-                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.lue ? "bg-transparent" : "bg-(--admin-accent)"}`}
-                    />
-                    <div>
-                      <p className={`text-[14px] text-(--admin-texte) ${n.lue ? "" : "font-semibold"}`}>{n.texte}</p>
-                      <p className="text-[12px] text-(--admin-texte-doux)">{formaterDateHeure(n.created_at)}</p>
-                    </div>
+                  <li key={n.id}>
+                    <button disabled={enCours || n.read} onClick={() => marquer(n.id)} className={`flex w-full gap-3 px-4 py-2.5 text-left ${n.read ? "" : "bg-(--admin-primaire-clair)/60"}`}>
+                      {/* Point vert = non lue */}
+                      <span
+                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? "bg-transparent" : "bg-(--admin-accent)"}`}
+                      />
+                      <span>
+                        <span className={`block text-[14px] text-(--admin-texte) ${n.read ? "" : "font-semibold"}`}>{libelles[n.kind]}{n.title && " · " + n.title}</span>
+                        <span className="text-[12px] text-(--admin-texte-doux)">{formaterDateHeure(n.created_at)}</span>
+                      </span>
+                    </button>
                   </li>
                 ))}
               </ul>

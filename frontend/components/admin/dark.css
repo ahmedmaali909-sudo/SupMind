@@ -1,0 +1,20 @@
+[data-admin-dark="true"] {
+  color-scheme: dark;
+  --admin-fond: #102322;
+  --admin-texte: #e6f4ef;
+  --admin-texte-doux: #abc6bd;
+  --admin-bordure: #405852;
+  --admin-entete-tableau: #28413a;
+  --admin-banniere-debut: #21473e;
+  --admin-banniere-fin: #315b50;
+  --admin-primaire-clair: #294b40;
+  --admin-accent-fonce: #92e1c3;
+  --admin-action-vert: #264a3c;
+  --admin-action-bleu: #223e57;
+  --admin-action-violet: #40364f;
+  --admin-action-orange: #50402f;
+  --admin-statut: #d3e4de;
+}
+[data-admin-dark="true"] .bg-white { background-color: #1c312b; }
+[data-admin-dark="true"] .border-slate-300 { border-color: var(--admin-bordure); }
+[data-admin-dark="true"] .hover\:bg-slate-50:hover { background-color: var(--admin-entete-tableau); }

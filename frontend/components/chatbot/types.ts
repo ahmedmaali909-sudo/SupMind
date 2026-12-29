@@ -4,6 +4,7 @@ export type Message = {
   id: string;
   role: "user" | "assistant";
   content: string; // Markdown pour les réponses
+  answerId?: string;
   sources?: Source[];
 };
 

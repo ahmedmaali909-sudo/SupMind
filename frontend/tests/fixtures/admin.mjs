@@ -135,10 +135,10 @@ export function adminHarness(options = {}) {
     "server-only": {}, "@/lib/supabase/server": { createClient: async () => serverClient },
     "@supabase/supabase-js": { createClient() { h.privilegedClients++; return db; } },
     "next/navigation": { redirect, notFound() { const error = Error("not found"); error.digest = "NEXT_HTTP_ERROR_FALLBACK;404"; throw error; } },
-    "@/components/dev-admin/Dashboard": { default: () => null },
-    "@/components/dev-admin/Documents": { default: () => null },
-    "@/components/dev-admin/Users": { default: () => null },
-    "@/components/dev-admin/DevAdminShell": { default: () => null },
+    "./AdminDashboardClient": { default: () => null },
+    "./AdminDocumentsClient": { default: () => null },
+    "./AdminUsersClient": { default: () => null },
+    "./SettingsForm": { default: () => null },
   };
   async function rangeFetch(url, config) {
     assert.ok(String(url).startsWith(`${h.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/authenticated/documents/`), "External fetch forbidden");
