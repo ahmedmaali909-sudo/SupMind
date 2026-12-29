@@ -1,0 +1,23 @@
+// Mise en page commune à toutes les pages /admin.
+// - Police Figtree, chargée seulement ici : les pages des collègues ne changent pas.
+// - Couleurs : variables CSS venant de components/admin/theme.ts.
+// - AdminProvider : profil, notifications et messages partagés.
+// - CadreAdmin : menu de gauche + barre du haut.
+
+import { Figtree } from "next/font/google";
+import type { ReactNode } from "react";
+import { AdminProvider } from "@/components/admin/AdminContext";
+import CadreAdmin from "@/components/admin/CadreAdmin";
+import { variablesCss } from "@/components/admin/theme";
+
+const figtree = Figtree({ subsets: ["latin"], display: "swap" });
+
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className={figtree.className} style={variablesCss}>
+      <AdminProvider>
+        <CadreAdmin>{children}</CadreAdmin>
+      </AdminProvider>
+    </div>
+  );
+}
