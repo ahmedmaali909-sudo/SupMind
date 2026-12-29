@@ -3,6 +3,7 @@ import remarkGfm from "remark-gfm";
 import type { Message } from "@/components/chatbot/types";
 import SourceBadge from "./SourceBadge";
 import "./markdown.css";
+import { safeMarkdownUrl } from "./markdown";
 
 export default function MessageBubble({ message }: { message: Message }) {
   if (message.role === "user") {
@@ -24,12 +25,14 @@ export default function MessageBubble({ message }: { message: Message }) {
   return (
     <div className="max-w-full rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-4 text-sm leading-relaxed sm:max-w-[85%] dark:border-slate-700 dark:bg-slate-800">
       <div dir={dir} className="markdown">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+        <ReactMarkdown skipHtml urlTransform={safeMarkdownUrl} remarkPlugins={[remarkGfm]}
+          components={{ img: () => null, a: ({ href, children }) => href
+            ? <a href={href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{children}</a> : <span>{children}</span> }}>{message.content}</ReactMarkdown>
       </div>
       {message.sources && message.sources.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-2 dark:border-slate-700">
           {message.sources.map((s) => (
-            <SourceBadge key={`${s.file}-${s.page}`} source={s} />
+            <SourceBadge key={s.chunkId ?? `${s.file}-${s.page}`} source={s} />
           ))}
         </div>
       )}

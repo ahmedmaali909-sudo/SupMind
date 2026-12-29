@@ -89,3 +89,14 @@ Les modèles ne sont pas chargés par le backend minimal.
 - Conserver les .gitkeep tant que les répertoires sont vides.
 - Aucun service externe ni schéma SQL n’est activé par cette initialisation.
 
+## SupMind — Phase 4
+
+L'intégration RAG au chatbot officiel, le service E5 séparé, la configuration des
+fournisseurs, les commandes PowerShell et la migration additive de limitation
+sont documentés dans [docs/rag-setup.md](docs/rag-setup.md).
+
+L'enquête sur les erreurs 503, les corrections et les commandes de diagnostic sans
+génération sont dans [docs/503-investigation.md](docs/503-investigation.md).
+Le test de génération réelle nécessite un opt-in explicite ; les tests automatiques
+n'appellent aucun fournisseur réel. Les configurations et données distantes ne sont
+pas modifiées automatiquement.

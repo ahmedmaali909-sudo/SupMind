@@ -1,0 +1,16 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+ENV ONNXRUNTIME_NODE_INSTALL=skip
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+COPY tsconfig.json ./
+COPY scripts/embedding-server.ts scripts/embedding-engine.ts ./scripts/
+COPY src/backend/ai ./src/backend/ai
+COPY src/backend/chat ./src/backend/chat
+COPY src/backend/inference ./src/backend/inference
+COPY src/backend/documents/errors.ts ./src/backend/documents/errors.ts
+RUN mkdir -p /var/cache/supmind && chown node:node /var/cache/supmind
+ENV NODE_ENV=production PORT=7860 EMBEDDING_HOST=0.0.0.0 INDEXING_MODEL_CACHE_DIR=/var/cache/supmind
+EXPOSE 7860
+USER node
+CMD ["node", "--conditions=react-server", "--import=tsx", "scripts/embedding-server.ts"]

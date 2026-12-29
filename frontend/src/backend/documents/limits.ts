@@ -1,0 +1,15 @@
+export const INDEXING_LIMITS = Object.freeze({
+  maxPages: 200,
+  maxCharacters: 1_000_000,
+  maxTextItemsPerPage: 50_000,
+  maxImagePixels: 16_777_216,
+  maxChunks: 256,
+  targetChunkTokens: 300,
+  minChunkTokens: 250,
+  maxChunkTokens: 350,
+  overlapTokens: 50,
+  maxJobMs: 10 * 60 * 1000,
+  leaseSeconds: 120,
+  heartbeatMs: 30_000,
+  maxEngineRssBytes: 1536 * 1024 * 1024,
+});

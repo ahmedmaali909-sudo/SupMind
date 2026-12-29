@@ -1,4 +1,4 @@
-import { MessageSquare, Plus, Trash2, X } from "lucide-react";
+import { LogOut, MessageSquare, Plus, Trash2, X } from "lucide-react";
 import type { Conversation } from "@/components/chatbot/types";
 
 type Props = {
@@ -9,6 +9,9 @@ type Props = {
   onNew: () => void;
   onSelect: (id: string) => void;
   onDelete: (id: string) => void;
+  onLogout: () => void;
+  loggingOut: boolean;
+  logoutError: string;
 };
 
 export default function Sidebar(props: Props) {
@@ -25,7 +28,7 @@ export default function Sidebar(props: Props) {
         }`}
       >
         <div className="flex items-center justify-between p-4">
-          <p className="font-bold">SupNum AI</p>
+          <p className="font-bold">SupMind</p>
           <button onClick={onClose} aria-label="Fermer le menu" className="p-1 lg:hidden">
             <X className="h-5 w-5" />
           </button>
@@ -75,6 +78,14 @@ export default function Sidebar(props: Props) {
             </li>
           ))}
         </ul>
+        <div className="border-t border-slate-200 p-3 dark:border-slate-800">
+          {props.logoutError && <p role="alert" className="mb-2 px-2 text-xs text-red-600 dark:text-red-400">{props.logoutError}</p>}
+          <button type="button" onClick={props.onLogout} disabled={props.loggingOut}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-slate-100 disabled:cursor-wait disabled:opacity-60 dark:hover:bg-slate-800">
+            <LogOut className="h-4 w-4" />
+            {props.loggingOut ? "Déconnexion…" : "Se déconnecter"}
+          </button>
+        </div>
       </aside>
     </>
   );

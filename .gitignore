@@ -28,6 +28,15 @@ secrets.*
 # Private source documents
 *.pdf
 *.PDF
+!frontend/tests/fixtures/indexing/*.pdf
+# Embedding weights and runtime caches are downloaded outside the repository.
+*.onnx
+*.onnx_data
+*.safetensors
+pytorch_model*.bin
+.model-cache/
+.cache/
+transformers-cache/
 # Local tooling and temporary files
 .vscode/
 .idea/

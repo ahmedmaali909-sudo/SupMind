@@ -21,6 +21,7 @@ export default function ChatInput({ disabled, onSend }: Props) {
         <input
           dir="auto"
           value={text}
+          maxLength={2000}
           onChange={(e) => setText(e.target.value)}
           placeholder="Pose une question…"
           aria-label="Ta question"

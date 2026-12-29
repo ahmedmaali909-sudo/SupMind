@@ -10,7 +10,7 @@ function read() {
   try {
     saved = localStorage.getItem(KEY);
   } catch {}
-  dark = saved
+  dark = saved === "dark" || saved === "light"
     ? saved === "dark"
     : window.matchMedia("(prefers-color-scheme: dark)").matches;
   return dark;

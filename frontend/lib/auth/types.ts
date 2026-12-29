@@ -14,6 +14,11 @@ export type Profile = {
 // Résultat simple renvoyé par les fonctions d'authentification.
 export type AuthResult = {
   error: string | null;
+  code?: string;
+};
+
+export type PasswordUpdateResult = AuthResult & {
+  passwordUpdated?: boolean;
 };
 
 // Résultat d'une lecture de profil.

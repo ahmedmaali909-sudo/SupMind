@@ -1,4 +1,4 @@
-export type Source = { file: string; page?: number };
+export type Source = { file: string; page?: number; id?: number; documentId?: string; chunkId?: string; excerpt?: string };
 
 export type Message = {
   id: string;

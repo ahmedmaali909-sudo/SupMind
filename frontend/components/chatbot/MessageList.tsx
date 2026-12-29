@@ -4,9 +4,9 @@ import MessageBubble from "./MessageBubble";
 
 const suggestions = [
   "Comment valider mon stage de L2 ?",
-  "Explique-moi la récursivité en Python.",
+  "Quelle est la mission de SupNum ?",
   "متى الامتحانات القادمة؟",
-  "Génère un mini quiz de SQL.",
+  "What is the vision of SupNum for 2030?",
 ];
 
 type Props = {
@@ -28,7 +28,7 @@ export default function MessageList({ messages, typing, onSuggest }: Props) {
         {messages.length === 0 && (
           <div className="pt-10 text-center">
             <h2 className="text-xl font-bold">Comment puis-je t&apos;aider ?</h2>
-            <p className="mt-1 text-sm text-slate-500">Pose ta question en français ou en arabe.</p>
+            <p className="mt-1 text-sm text-slate-500">Pose ta question sur SupNum en français, en arabe ou en anglais.</p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               {suggestions.map((s) => (
                 <button
