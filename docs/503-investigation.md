@@ -109,7 +109,7 @@ Sortie de classification plafonnée à 300 tokens ; vérification adaptée au no
 Arrêter l'ancien `dev:rag` avec **Ctrl+C dans son propre terminal**, puis utiliser la même session afin de conserver les confirmations gratuites déjà autorisées :
 
 ```powershell
-Set-Location C:\Users\MO\SupNum_Assistant_IA\frontend
+Set-Location C:\Users\MO\SupNum_Assistant_IA
 $env:APP_ORIGIN = "http://localhost:3000"
 npm.cmd run ai:health
 npm.cmd run dev:rag
@@ -155,7 +155,7 @@ Dans le navigateur, se connecter sur `/auth/login`, ouvrir `/chatbot`, poser la 
 Le script suivant est une alternative contrôlée utilisant **l'API authentifiée normale**, sans SQL ni accès direct au corpus. Copier localement le header Cookie d'une requête de cette session ; ne jamais le publier ou l'enregistrer dans le dépôt.
 
 ```powershell
-Set-Location C:\Users\MO\SupNum_Assistant_IA\frontend
+Set-Location C:\Users\MO\SupNum_Assistant_IA
 $env:APP_ORIGIN = "http://localhost:3000"
 $env:RAG_REAL_SMOKE_ENABLED = "true"
 $cookieSaisi = Read-Host "Cookie de session locale, ne pas partager" -AsSecureString
@@ -183,12 +183,12 @@ Les 177 tests existants restent inchangés. Les nouveaux tests `chat-resilience.
 
 Fichiers modifiés :
 
-- Chat backend : `api.ts`, `config.ts`, `errors.ts`, `evidence.ts`, `limits.ts`, `prompt.ts`, `rag.ts`, `replies.ts`, `retrieval.ts`, `scope.ts` dans `frontend/src/backend/chat/`.
-- Fournisseurs : `config.ts`, `generate.ts`, `transport.ts` dans `frontend/src/backend/ai/providers/` ; `frontend/src/backend/ai/query-embedding.ts`.
-- Chatbot : `frontend/components/chatbot/chatApi.ts`, `Sidebar.tsx` ; `frontend/app/chatbot/page.tsx`.
-- Configuration/documentation : `frontend/.env.example`, `frontend/package.json`, `README.md`, `docs/rag-setup.md`.
+- Chat backend : `api.ts`, `config.ts`, `errors.ts`, `evidence.ts`, `limits.ts`, `prompt.ts`, `rag.ts`, `replies.ts`, `retrieval.ts`, `scope.ts` dans `src/server/chat/`.
+- Fournisseurs : `config.ts`, `generate.ts`, `transport.ts` dans `src/server/ai/providers/` ; `src/server/ai/query-embedding.ts`.
+- Chatbot : `src/features/chatbot/ui/chatApi.ts`, `Sidebar.tsx` ; `src/app/chatbot/page.tsx`.
+- Configuration/documentation : `.env.example`, `package.json`, `README.md`, `docs/rag-setup.md`.
 
-Fichiers créés : `frontend/src/backend/chat/diagnostics.ts`, `scope-cache.ts`, `frontend/src/backend/ai/providers/health.ts`, `frontend/scripts/ai-health.ts`, `reproduce-chat.mjs`, les trois tests ci-dessus et ce document.
+Fichiers créés : `src/server/chat/diagnostics.ts`, `scope-cache.ts`, `src/server/ai/providers/health.ts`, `scripts/ai-health.ts`, `reproduce-chat.mjs`, les trois tests ci-dessus et ce document.
 
 Auth/OTP/Brevo, Google OAuth, admin officiel et temporaire, SQL/RLS/Storage, worker PDF, modèle/révision E5 et données distantes ne sont pas modifiés. Aucun nouveau package nécessaire. Le correctif ne demande **aucune migration SQL**.
 

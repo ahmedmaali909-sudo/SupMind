@@ -28,7 +28,7 @@ secrets.*
 # Private source documents
 *.pdf
 *.PDF
-!frontend/tests/fixtures/indexing/*.pdf
+!tests/fixtures/indexing/*.pdf
 # Embedding weights and runtime caches are downloaded outside the repository.
 *.onnx
 *.onnx_data

@@ -42,7 +42,7 @@ Les RPC de planification, claim et publication ont été exercées sur le schém
 Arrêter l'ancien worker avec `Ctrl+C`, puis démarrer normalement :
 
 ```powershell
-Set-Location C:\Users\MO\SupNum_Assistant_IA\frontend
+Set-Location C:\Users\MO\SupNum_Assistant_IA
 npm.cmd run index:worker
 ```
 
@@ -70,11 +70,11 @@ node --test tests/indexing-network.test.mjs tests/indexing-worker.test.mjs tests
 
 Fichiers concernés :
 
-- `frontend/src/backend/documents/{network,queue,download,worker,worker-client}.ts`.
-- `frontend/lib/storage/documents.ts`.
-- `frontend/scripts/{indexing-worker,indexing-retry}.ts`.
-- `frontend/package.json`, `frontend/.env.example`.
-- `frontend/tests/{indexing-network,indexing-worker}.test.mjs`.
+- `src/server/documents/{network,queue,download,worker,worker-client}.ts`.
+- `src/lib/storage/documents.ts`.
+- `scripts/{indexing-worker,indexing-retry}.ts`.
+- `package.json`, `.env.example`.
+- `tests/{indexing-network,indexing-worker}.test.mjs`.
 - Ce rapport et `docs/document-indexing.md`.
 
 Branche `ahmed`, changements précédents préservés, aucun commit/push ni changement UI. La disponibilité future du réseau/Supabase n'est pas garantie par ce succès ; les nouvelles traces permettent de diagnostiquer un éventuel nouvel incident.

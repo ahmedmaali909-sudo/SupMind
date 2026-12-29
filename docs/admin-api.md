@@ -1,8 +1,8 @@
 # API administrateur permanente — SupMind
 
 Les points d’entrée sont
-dans `frontend/app/api/admin`, les services dans `frontend/src/backend/admin`,
-et les adaptateurs Storage dans `frontend/lib/storage`. Les exemples ci-dessous sont des formats de contrat,
+dans `src/app/api/admin`, les services dans `src/server/admin`,
+et les adaptateurs Storage dans `src/lib/storage`. Les exemples ci-dessous sont des formats de contrat,
 pas des résultats d'intégration Supabase.
 
 ## Préparation manuelle
@@ -61,7 +61,7 @@ Les opérations passent toujours par une vérification serveur administrateur.
 - Les erreurs SDK et les URL signées ne sont jamais journalisées par ces modules.
 
 Les types canoniques se trouvent dans
-[`frontend/src/backend/admin/types.ts`](../frontend/src/backend/admin/types.ts).
+[`src/server/admin/types.ts`](../src/server/admin/types.ts).
 Ils peuvent être importés avec `import type` par le frontend officiel :
 
 ```ts
@@ -229,7 +229,7 @@ l'ancien après vérification.
    du nom de fichier envoyé par le navigateur.
 
 3. Utiliser l'adaptateur permanent
-   [`frontend/lib/storage/upload.ts`](../frontend/lib/storage/upload.ts), ou
+   [`src/lib/storage/upload.ts`](../src/lib/storage/upload.ts), ou
    reproduire le même protocole dans le frontend officiel :
 
    ```ts

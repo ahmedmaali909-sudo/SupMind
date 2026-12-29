@@ -35,7 +35,7 @@ hors périmètre. Aucun changement de conception des interfaces n'est nécessair
 
 ## Variables d'environnement
 
-Le modèle est [frontend/.env.example](../frontend/.env.example). Fournir les
+Le modèle est [.env.example](../.env.example). Fournir les
 valeurs dans l'environnement approprié sans écraser `.env.local` ni les afficher.
 
 | Nom | Usage |
@@ -125,7 +125,7 @@ Référence : [création et restrictions des buckets Supabase](https://supabase.
 
 ## Vérifications locales et état attendu avant la phase 2
 
-Depuis `frontend` :
+Depuis la racine du dépôt :
 
 ```sh
 npm run build

@@ -31,7 +31,7 @@ Le backend renvoie `answer`, `sources`, `language`, `grounded`, `responseType`. 
 
 ## Identité, périmètre et grounding
 
-Le prompt permanent est centralisé dans `frontend/src/backend/chat/prompt.ts`, marqué `server-only`. SupMind se présente comme une IA dédiée à SupNum, sans prétendre être humain ni bénéficier d'un agrément officiel non établi. Le même prompt est utilisé pour tous les fournisseurs.
+Le prompt permanent est centralisé dans `src/server/chat/prompt.ts`, marqué `server-only`. SupMind se présente comme une IA dédiée à SupNum, sans prétendre être humain ni bénéficier d'un agrément officiel non établi. Le même prompt est utilisé pour tous les fournisseurs.
 
 Le périmètre comprend les informations institutionnelles, études, inscriptions, examens, stages, règlements, programmes et services de SupNum couverts par les documents autorisés. Les exercices de programmation/mathématiques, recettes, sport ou questions sur un autre établissement restent hors périmètre même si le mot SupNum est ajouté. La classification sémantique reconnaît les questions naturelles sans ce mot, et extrait uniquement la portion institutionnelle des questions mixtes. Un contexte ambigu appelle une précision.
 
@@ -82,7 +82,7 @@ Les cooldowns de fournisseurs sont locaux à une instance ; une coordination glo
 
 ## E5 hors de Next.js
 
-Le service Node séparé utilise `frontend/scripts/embedding-server.ts` et un processus enfant `embedding-engine.ts`. Il réutilise `src/backend/ai/embeddings.ts` de Phase 3 :
+Le service Node séparé utilise `scripts/embedding-server.ts` et un processus enfant `embedding-engine.ts`. Il réutilise `src/server/ai/embeddings.ts` de Phase 3 :
 
 - `Xenova/multilingual-e5-small` ; révision `761b726dd34fb83930e26aab4e9ac3899aa1fa78`.
 - `q8`, mean pooling, normalisation L2, exactement 384 dimensions.
@@ -144,7 +144,7 @@ Diagnostic CLI : `npm.cmd run ai:health` n'envoie aucune génération par défau
 Node 24+ et les dépendances de Phase 3 sont requis. Aucune nouvelle dépendance n'est installée pour Phase 4.
 
 ```powershell
-Set-Location C:\Users\MO\SupNum_Assistant_IA\frontend
+Set-Location C:\Users\MO\SupNum_Assistant_IA
 $env:APP_ORIGIN = "http://localhost:3000"
 npm run dev:rag
 ```
@@ -185,7 +185,7 @@ Ce test peut utiliser les quotas des fournisseurs et nécessite une vraie sessio
 Dans un autre terminal PowerShell :
 
 ```powershell
-Set-Location C:\Users\MO\SupNum_Assistant_IA\frontend
+Set-Location C:\Users\MO\SupNum_Assistant_IA
 $env:RAG_REAL_SMOKE_ENABLED = "true"
 $cookieSaisi = Read-Host "Cookie de session locale (ne pas partager)" -AsSecureString
 $env:RAG_SMOKE_COOKIE = [System.Net.NetworkCredential]::new("", $cookieSaisi).Password
@@ -198,7 +198,7 @@ Le script envoie les dix questions du sujet via l'API authentifiée, sans appel 
 
 ## Validation et preuves locales
 
-Commandes depuis `frontend/` :
+Commandes depuis `` :
 
 ```powershell
 npm run typecheck
@@ -223,7 +223,7 @@ Le lancement réel `dev:rag` a également été vérifié sans session : E5 prê
 
 Next.js et `/api/chat` peuvent utiliser Vercel, Supabase reste en place et le service E5 tourne séparément. En production : URL E5 HTTPS, secret serveur dédié identique des deux côtés, `EMBEDDING_MODE=remote`, `CHAT_LIMIT_STORE=database`, `APP_ORIGIN` HTTPS exacte, migration 004 appliquée manuellement. Le service E5 n'a besoin d'aucune clé de génération ni Supabase : lui fournir un environnement distinct sans ces clés. Le lanceur `dev:rag` les filtre avant de lancer le service ; le worker d'indexation conserve son propre environnement privilégié.
 
-`frontend/Dockerfile.inference` prépare un conteneur Node 24, non-root, port 7860, cache `/var/cache/supmind`, avec ONNX CPU. Depuis `frontend/` :
+`Dockerfile.inference` prépare un conteneur Node 24, non-root, port 7860, cache `/var/cache/supmind`, avec ONNX CPU. Depuis la racine du d?p?t :
 
 ```powershell
 docker build -f Dockerfile.inference -t supmind-inference .
@@ -246,14 +246,14 @@ Le fichier d'environnement protégé, hors dépôt, contient uniquement le secre
 
 ## Inventaire exact de Phase 4
 
-- API : `frontend/app/api/chat/route.ts`.
-- Backend chat : `frontend/src/backend/chat/api.ts`, `config.ts`, `errors.ts`, `evidence.ts`, `input.ts`, `json.ts`, `language.ts`, `limits.ts`, `prompt.ts`, `rag.ts`, `replies.ts`, `retrieval.ts`, `scope.ts`, `types.ts`.
-- IA : `frontend/src/backend/ai/query-embedding.ts`, `retrieval-core.ts`, `vector.ts`, `providers/config.ts`, `providers/generate.ts`, `providers/transport.ts` ; adaptation de `retrieve.ts` pour réutiliser le cœur de recherche.
-- Inférence : `frontend/src/backend/inference/engine.ts`, `server.ts`.
-- Chatbot : `frontend/components/chatbot/ChatbotClient.tsx`, `ChatInput.tsx`, `MessageBubble.tsx`, `MessageList.tsx`, `SourceBadge.tsx`, `chatStore.ts`, `types.ts`, nouveaux `chatApi.ts`, `markdown.ts` ; suppression du fichier de réponses fictives `mockChat.ts`.
-- Scripts : `frontend/scripts/dev-rag.mjs`, `embedding-engine.ts`, `embedding-server.ts`, `embedding-http-smoke.mjs`, `rag-real-smoke.mjs`.
-- Tests : `frontend/tests/chat-api.test.mjs`, `chat-inference.test.mjs`, `chat-integration.test.mjs`, `chat-providers.test.mjs`, `chat-rag.test.mjs`, `chat-retrieval.test.mjs`, `chat-smoke-optin.test.mjs`, `chat-sql.test.mjs`, `chat-ui.test.mjs`, `fixtures/chat.mjs` ; extension des régressions de `conversations.test.mjs` sans retirer les cas précédents.
+- API : `src/app/api/chat/route.ts`.
+- Backend chat : `src/server/chat/api.ts`, `config.ts`, `errors.ts`, `evidence.ts`, `input.ts`, `json.ts`, `language.ts`, `limits.ts`, `prompt.ts`, `rag.ts`, `replies.ts`, `retrieval.ts`, `scope.ts`, `types.ts`.
+- IA : `src/server/ai/query-embedding.ts`, `retrieval-core.ts`, `vector.ts`, `providers/config.ts`, `providers/generate.ts`, `providers/transport.ts` ; adaptation de `retrieve.ts` pour réutiliser le cœur de recherche.
+- Inférence : `src/server/inference/engine.ts`, `server.ts`.
+- Chatbot : `src/features/chatbot/ui/ChatbotClient.tsx`, `ChatInput.tsx`, `MessageBubble.tsx`, `MessageList.tsx`, `SourceBadge.tsx`, `chatStore.ts`, `types.ts`, nouveaux `chatApi.ts`, `markdown.ts` ; suppression du fichier de réponses fictives `mockChat.ts`.
+- Scripts : `scripts/dev-rag.mjs`, `embedding-engine.ts`, `embedding-server.ts`, `embedding-http-smoke.mjs`, `rag-real-smoke.mjs`.
+- Tests : `tests/chat-api.test.mjs`, `chat-inference.test.mjs`, `chat-integration.test.mjs`, `chat-providers.test.mjs`, `chat-rag.test.mjs`, `chat-retrieval.test.mjs`, `chat-smoke-optin.test.mjs`, `chat-sql.test.mjs`, `chat-ui.test.mjs`, `fixtures/chat.mjs` ; extension des régressions de `conversations.test.mjs` sans retirer les cas précédents.
 - SQL : `database/migrations/004_chat_request_limits.sql`, `database/verify-chat.sql`.
-- Configuration/docs : `frontend/.env.example`, `frontend/package.json`, `frontend/Dockerfile.inference`, `docs/rag-setup.md`, lien README.
+- Configuration/docs : `.env.example`, `package.json`, `Dockerfile.inference`, `docs/rag-setup.md`, lien README.
 
 Références : [quotas Groq](https://console.groq.com/docs/rate-limits), [modèles Groq](https://console.groq.com/docs/models), [Qwen Workers AI](https://developers.cloudflare.com/workers-ai/models/qwen3.8-27b/), [tarification/free tier Cloudflare](https://developers.cloudflare.com/workers-ai/platform/pricing/), [OpenRouter gratuit](https://openrouter.ai/docs/guides/routing/routers/free-router), [plafonds de prix OpenRouter](https://openrouter.ai/docs/guides/routing/provider-selection), [Gemini 3.1 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.1-flash-lite).

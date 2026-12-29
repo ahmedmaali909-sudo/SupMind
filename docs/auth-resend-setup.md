@@ -35,7 +35,7 @@ Activer **Enable custom SMTP** et enregistrer :
 | Champ | Valeur |
 | --- | --- |
 | Sender email | L'adresse du domaine vérifié choisie ci-dessus |
-| Sender name | `SupNum AI` |
+| Sender name | `SupMind` |
 | Host | `smtp-relay.brevo.com` |
 | Port | Conserver le port Brevo déjà fonctionnel ; généralement `587` avec STARTTLS |
 | Username | Le **SMTP login** affiché dans Brevo |
@@ -62,11 +62,11 @@ Voir [SMTP Supabase](https://supabase.com/docs/guides/auth/auth-smtp) et
    longueur doit correspondre aux six chiffres acceptés par l'interface.
 3. Dans **Authentication > Notifications > Email > Templates > Confirm sign up**,
    remplacer le lien de confirmation par un code. Sujet suggéré :
-   `Votre code de vérification SupNum AI`. Corps HTML :
+   `Votre code de vérification SupMind`. Corps HTML :
 
    ```html
    <h2>Vérification de votre adresse e-mail</h2>
-   <p>Saisissez ce code dans SupNum AI :</p>
+   <p>Saisissez ce code dans SupMind :</p>
    <p style="font-size: 28px; letter-spacing: 6px"><strong>{{ .Token }}</strong></p>
    <p>Ce code expire dans 10 minutes. Ne le partagez pas.</p>
    <p>Si vous n'avez pas demandé cette inscription, ignorez ce message.</p>
@@ -106,12 +106,12 @@ Voir les [modèles Supabase](https://supabase.com/docs/guides/auth/auth-email-te
 2. Dans Supabase, conserver **Email OTP expiration = 600 secondes** et la
    longueur **6 chiffres**. Le réglage s'applique aussi à l'inscription.
 3. Ouvrir **Authentication > Notifications > Email > Templates > Reset password**.
-   Sujet suggéré : `Votre code de récupération SupNum AI`. Remplacer le corps
+   Sujet suggéré : `Votre code de récupération SupMind`. Remplacer le corps
    par ce modèle, puis enregistrer :
 
    ```html
    <h2>Récupération de votre mot de passe</h2>
-   <p>Saisissez ce code dans SupNum AI pour choisir un nouveau mot de passe :</p>
+   <p>Saisissez ce code dans SupMind pour choisir un nouveau mot de passe :</p>
    <p style="font-size: 28px; letter-spacing: 6px"><strong>{{ .Token }}</strong></p>
    <p>Ce code expire dans 10 minutes. Ne le partagez pas.</p>
    <p>Si vous n'avez pas demandé cette récupération, ignorez ce message.</p>
@@ -248,7 +248,7 @@ session locale et révoque les jetons de rafraîchissement via le helper existan
 Les protections serveur `getClaims`, les vérifications administrateur et les
 politiques RLS restent en place. Aucune migration SQL n'est requise.
 
-Depuis `frontend`, les contrôles locaux sont :
+Depuis la racine du dépôt, les contrôles locaux sont :
 
 ```sh
 npm run build

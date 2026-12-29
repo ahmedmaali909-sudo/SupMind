@@ -46,12 +46,12 @@ Objectif habituel : zéro appel social, deux appels documentaires pour une inten
 
 ## Configuration et démarrage PowerShell
 
-Les cinq valeurs expressément autorisées sont enregistrées dans `frontend/.env.local` : `APP_ORIGIN=http://localhost:3000`, `GROQ_FREE_TIER_CONFIRMED=true`, `CLOUDFLARE_FREE_TIER_CONFIRMED=true`, `GEMINI_ENABLED=true`, `GEMINI_FREE_TIER_CONFIRMED=true`. Les clés et secrets Supabase/Auth existants sont préservés ; `.env.local` reste ignoré par Git.
+Les cinq valeurs expressément autorisées sont enregistrées dans `.env.local` : `APP_ORIGIN=http://localhost:3000`, `GROQ_FREE_TIER_CONFIRMED=true`, `CLOUDFLARE_FREE_TIER_CONFIRMED=true`, `GEMINI_ENABLED=true`, `GEMINI_FREE_TIER_CONFIRMED=true`. Les clés et secrets Supabase/Auth existants sont préservés ; `.env.local` reste ignoré par Git.
 
 Les CLI IA et `dev:rag` chargent les variables IA du fichier du projet par-dessus d'éventuelles valeurs PowerShell anciennes. Ils ne remplacent pas les réglages Supabase/Auth du shell. Un processus Next déjà lancé doit être arrêté par son propriétaire puis redémarré ; aucune commande de purge globale n'est nécessaire.
 
 ```powershell
-Set-Location C:\Users\MO\SupNum_Assistant_IA\frontend
+Set-Location C:\Users\MO\SupNum_Assistant_IA
 npm.cmd run dev:rag
 ```
 
@@ -90,17 +90,17 @@ Sans accès au dashboard privé Google, le projet ne peut ni réparer ni confirm
 
 ## Fichiers de cette intervention
 
-- Configuration : `frontend/.env.local` (ignoré), `frontend/.env.example`, `frontend/package.json`.
-- CLI : `frontend/scripts/{dev-rag.mjs,ai-health.ts,local-ai-env.mjs,ai-account-diagnostics.ts,rag-provider-validation.ts}`.
-- Fournisseurs : `frontend/src/backend/ai/providers/{config.ts,generate.ts,transport.ts,health.ts,schemas.ts,routing.ts}`.
-- Recherche : `frontend/src/backend/ai/retrieval-core.ts`, `frontend/src/backend/chat/retrieval.ts`.
-- RAG : `frontend/src/backend/chat/{rag.ts,prompt.ts,scope.ts,diagnostics.ts}`.
-- Régressions : `frontend/tests/{provider-runtime,chat-retrieval,chat-answer-language,chat-evidence-validation,chat-providers,chat-resilience,chat-rag-reliability}.test.mjs`.
+- Configuration : `.env.local` (ignoré), `.env.example`, `package.json`.
+- CLI : `scripts/{dev-rag.mjs,ai-health.ts,local-ai-env.mjs,ai-account-diagnostics.ts,rag-provider-validation.ts}`.
+- Fournisseurs : `src/server/ai/providers/{config.ts,generate.ts,transport.ts,health.ts,schemas.ts,routing.ts}`.
+- Recherche : `src/server/ai/retrieval-core.ts`, `src/server/chat/retrieval.ts`.
+- RAG : `src/server/chat/{rag.ts,prompt.ts,scope.ts,diagnostics.ts}`.
+- Régressions : `tests/{provider-runtime,chat-retrieval,chat-answer-language,chat-evidence-validation,chat-providers,chat-resilience,chat-rag-reliability}.test.mjs`.
 - Documentation : ce fichier, liens d'actualisation dans `503-investigation.md` et `rag-setup.md`. Les autres modifications de l'arbre de travail appartiennent aux interventions précédentes et sont préservées.
 
 Validation finale : `npm.cmd run typecheck` réussi, **112 tests ciblés réussis, zéro échec/ignoré**, `git diff --check` réussi. Fournisseurs simulés pour ces régressions ; vérification des secrets sur les 29 fichiers concernés sans copie détectée. Aucun build complet ni suite complète demandé/exécuté pour cette intervention. Les tests réels sont exclusivement ceux distingués plus haut. Aucune sécurité documentaire n'a été désactivée.
 
-Commande exacte des régressions ciblées, depuis `frontend` :
+Commande exacte des régressions ciblées, depuis la racine du dépôt :
 
 ```powershell
 node --test tests/provider-runtime.test.mjs tests/chat-providers.test.mjs tests/chat-resilience.test.mjs tests/chat-rag-reliability.test.mjs tests/chat-answer-language.test.mjs tests/chat-evidence-validation.test.mjs tests/chat-rag-context-fallback.test.mjs tests/chat-diagnostics.test.mjs tests/chat-rag.test.mjs tests/chat-multipassage.test.mjs tests/chat-retrieval.test.mjs

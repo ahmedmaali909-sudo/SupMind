@@ -90,7 +90,7 @@ Installation/CI CPU : définir `ONNXRUNTIME_NODE_INSTALL=skip` **dans l'environn
 
 ## Test manuel sur le PDF SupNum existant
 
-Depuis `frontend/`, après application manuelle de 003 et configuration serveur :
+Depuis la racine du d?p?t, après application manuelle de 003 et configuration serveur :
 
 ```powershell
 $env:INDEXING_WORKER_ENABLED = "true"
@@ -172,9 +172,9 @@ Le build Next local a produit pour `/api/admin/documents/[id]/process` une trace
 
 ### Conteneur préparé pour machine locale/universitaire
 
-`frontend/Dockerfile.indexing` utilise Node 24 Debian, un utilisateur non-root, le runtime CPU, et un cache writable hors code. `.dockerignore` exclut les fichiers `.env`, caches, données PDF et node_modules. Fournir un fichier d'environnement **serveur protégé hors dépôt**, avec URL Supabase, clé serveur et `INDEXING_WORKER_ENABLED=true`. Ne pas copier `.env.local` dans une image ni passer la clé dans la ligne de commande.
+`Dockerfile.indexing` utilise Node 24 Debian, un utilisateur non-root, le runtime CPU, et un cache writable hors code. `.dockerignore` exclut les fichiers `.env`, caches, données PDF et node_modules. Fournir un fichier d'environnement **serveur protégé hors dépôt**, avec URL Supabase, clé serveur et `INDEXING_WORKER_ENABLED=true`. Ne pas copier `.env.local` dans une image ni passer la clé dans la ligne de commande.
 
-Depuis `frontend/` :
+Depuis la racine du d?p?t :
 
 ```powershell
 docker build -f Dockerfile.indexing -t supmind-indexing .
@@ -187,13 +187,13 @@ Adapter le chemin du fichier protégé sur Linux. Prévoir une machine disposant
 ## Fichiers et dépendances de cette phase
 
 - SQL : `database/migrations/003_document_indexing.sql`, `database/verify.sql`.
-- Pipeline : `frontend/src/backend/documents/{types,limits,errors,extract,clean,chunk,process,download,worker-client,worker,engine}.ts`.
-- Modèle/recherche : `frontend/src/backend/ai/{config,embeddings,retrieve}.ts`.
-- API : `frontend/src/backend/admin/{api,indexing,repository,types}.ts`, `frontend/app/api/admin/documents/[id]/process/route.ts`.
-- Interface : `frontend/components/admin/TableauDocuments.tsx`.
-- CLI : `frontend/scripts/{indexing-worker,indexing-engine,embedding-smoke,indexing-local-smoke,retrieval-smoke}.ts`, `retrieval-local-smoke.mjs`, `create-indexing-fixtures.mjs`.
-- Tests : `frontend/tests/indexing-{api,embeddings,engine,pdf,sql,worker}.test.mjs`, `frontend/tests/admin-json.test.mjs`, helpers `fixtures/{indexing-db,indexing-load}.mjs`, PDFs et licence dans `fixtures/indexing/` ; extension minimale du SDK de test `fixtures/admin.mjs`.
-- Configuration : `.gitignore`, `frontend/{package.json,package-lock.json,.env.example,.dockerignore,Dockerfile.indexing}` ; documentation du présent fichier et liens dans `docs/admin-api.md`, `docs/admin-verification.md`.
+- Pipeline : `src/server/documents/{types,limits,errors,extract,clean,chunk,process,download,worker-client,worker,engine}.ts`.
+- Modèle/recherche : `src/server/ai/{config,embeddings,retrieve}.ts`.
+- API : `src/server/admin/{api,indexing,repository,types}.ts`, `src/app/api/admin/documents/[id]/process/route.ts`.
+- Interface : `src/features/admin/ui/TableauDocuments.tsx`.
+- CLI : `scripts/{indexing-worker,indexing-engine,embedding-smoke,indexing-local-smoke,retrieval-smoke}.ts`, `retrieval-local-smoke.mjs`, `create-indexing-fixtures.mjs`.
+- Tests : `tests/indexing-{api,embeddings,engine,pdf,sql,worker}.test.mjs`, `tests/admin-json.test.mjs`, helpers `fixtures/{indexing-db,indexing-load}.mjs`, PDFs et licence dans `fixtures/indexing/` ; extension minimale du SDK de test `fixtures/admin.mjs`.
+- Configuration : `.gitignore`, `{package.json,package-lock.json,.env.example,.dockerignore,Dockerfile.indexing}` ; documentation du présent fichier et liens dans `docs/admin-api.md`, `docs/admin-verification.md`.
 - Runtime installé : `@huggingface/transformers@4.3.2`, `unpdf@3.1.0`, `tsx@4.23.16`, `server-only@0.0.1`. Dev/test : `@electric-sql/pglite@0.6.4`, `@electric-sql/pglite-pgvector@0.2.0`, `pdf-lib@1.17.1`, `@pdf-lib/fontkit@1.1.1`. Autres dépendances existantes conservées.
 
 ## Reste avant Phase 4

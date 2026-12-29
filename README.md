@@ -1,102 +1,54 @@
-# SupNum AI
+# SupMind
 
-Projet universitaire collaboratif : futur assistant intelligent pour les étudiants de SupNum.
-Ce dépôt contient uniquement un squelette fonctionnel, sans chatbot, RAG, authentification ni connexion externe.
+SupMind est l’assistant universitaire destiné aux étudiants de SupNum. Le projet
+utilise Next.js App Router, TypeScript, Tailwind CSS, Supabase et une architecture
+RAG pour les réponses appuyées sur les documents disponibles.
 
-## Technologies
+## Structure
 
-- Frontend : Next.js App Router, TypeScript, Tailwind CSS, ESLint et npm.
-- Backend : Routes Next.js App Router, TypeScript et Server Components/Route Handlers.
-- Intégrations futures (non installées) : Supabase PostgreSQL, Authentication, Google OAuth, Storage, pgvector, Gemini API, Sentence Transformers et architecture RAG.
-
-## Structure et responsabilités
-
-| Répertoire | Responsabilité |
+| Chemin | Responsabilité |
 | --- | --- |
-| frontend/app/chatbot | Développeur UI chatbot |
-| frontend/app/admin | Développeur UI administration ; documents et utilisateurs |
-| frontend/app/auth | Développeur UI authentification ; callback réservé (HTTP 501) |
-| frontend/components | Composants futurs chatbot, admin, auth et shared |
-| frontend/lib | Développeur intégration ; API et Supabase |
-| frontend/types | Types TypeScript partagés |
-| frontend/public | Ressources publiques |
-| frontend/src/backend | Logique backend TypeScript partagée |
-| frontend/app/api | Route Handlers Next.js |
-| database | Développeur base de données ; tables, fonctions et politiques futures |
-| documents | Documents privés : reglement, cours, stages et planning |
-| docs | Développeur documentation |
+| `src/app` | Pages, layouts et Route Handlers App Router |
+| `src/features/{auth,home,chatbot,admin}` | Interface, hooks, services et types propres aux fonctionnalités |
+| `src/server/{admin,ai,chat,documents,inference}` | Logique backend et traitements serveur |
+| `src/lib` | Utilitaires partagés, authentification, Supabase et stockage |
+| `src/styles` | Styles globaux |
+| `src/proxy.ts` | Proxy Next.js et mise à jour de session |
+| `database` | Schémas, fonctions, politiques et migrations SQL |
+| `documents` | Documents sources privés |
+| `public` | Ressources publiques |
+| `scripts` | Workers, diagnostics et outils de validation |
+| `tests` | Tests hors ligne et fixtures |
+| `docs` | Documentation technique |
 
-Le dossier préexistant SupNum_Assistant_IA est conservé sans modification.
+## Développement
 
-### Team responsibilities
-
-| Member | Responsibility |
-| --- | --- |
-| Siham | Chatbot UI |
-| Mariem | Administration UI |
-| Yehdihe | Authentication UI |
-| Fatima | Landing Page |
-| Mohamed | Report and presentation |
-| Khabouze | Document collection, preparation and test questions |
-
-## Frontend
-
-Prérequis : Node.js 20.9 ou supérieur et npm.
+Prérequis : Node.js 24 ou supérieur et npm. Toutes les commandes s’exécutent à
+la racine du dépôt. Sous PowerShell, utilisez `npm.cmd` si l’exécution de
+`npm.ps1` est bloquée par la stratégie locale.
 
 ```powershell
-cd frontend
-npm install
-Copy-Item .env.example .env.local
+npm ci
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
 ```
 
-Application : http://localhost:3000. Sous PowerShell, utiliser npm.cmd si npm.ps1 est bloqué.
+L’application est disponible à http://localhost:3000. Le fichier `.env.local`
+est local et ignoré par Git ; conservez-y vos valeurs existantes.
 
 ```sh
-npm run build
 npm run typecheck
 npm run lint
+npm test
+npm run build
 ```
 
-Pages : /, /chatbot, /admin, /admin/documents, /admin/users, /auth/login,
-/auth/register et /auth/forgot-password. Chaque page contient seulement son titre.
+Les tests utilisent des fixtures locales et n’appellent aucun fournisseur d’IA
+externe. Les contrôles qui nécessitent de vrais fournisseurs sont opt-in.
 
-## Backend
+## Guides
 
-Depuis `frontend`, démarrer le serveur Next.js unique :
-
-```powershell
-npm run dev
-```
-
-API : http://localhost:3000/api ; GET /api/health renvoie `{"status":"ok"}`.
-
-## Environnement
-
-Les modèles .env.example ne contiennent aucun secret. Laisser les variables des
-services externes vides à ce stade : aucune connexion n’est configurée.
-Les variables NEXT_PUBLIC_* sont publiques. SUPABASE_SERVICE_ROLE_KEY et GEMINI_API_KEY
-doivent rester exclusivement côté backend. Les fichiers locaux d’environnement sont ignorés.
-Les modèles ne sont pas chargés par le backend minimal.
-
-## Collaboration
-
-- Travailler dans le périmètre attribué et coordonner les changements partagés.
-- Garder les composants et intégrations non implémentés jusqu’à leur développement prévu.
-- Proposer des changements ciblés et les faire relire par un autre membre.
-- Vérifier build, TypeScript et ESLint avant de partager les changements frontend.
-- Ne jamais versionner de secrets, environnements virtuels, dépendances ou PDF privés.
-- Conserver les .gitkeep tant que les répertoires sont vides.
-- Aucun service externe ni schéma SQL n’est activé par cette initialisation.
-
-## SupMind — Phase 4
-
-L'intégration RAG au chatbot officiel, le service E5 séparé, la configuration des
-fournisseurs, les commandes PowerShell et la migration additive de limitation
-sont documentés dans [docs/rag-setup.md](docs/rag-setup.md).
-
-L'enquête sur les erreurs 503, les corrections et les commandes de diagnostic sans
-génération sont dans [docs/503-investigation.md](docs/503-investigation.md).
-Le test de génération réelle nécessite un opt-in explicite ; les tests automatiques
-n'appellent aucun fournisseur réel. Les configurations et données distantes ne sont
-pas modifiées automatiquement.
+- Configuration RAG : [docs/rag-setup.md](docs/rag-setup.md)
+- Indexation des documents : [docs/document-indexing.md](docs/document-indexing.md)
+- API d’administration : [docs/admin-api.md](docs/admin-api.md)
+- Investigation des erreurs 503 : [docs/503-investigation.md](docs/503-investigation.md)
