@@ -1,3 +1,4 @@
+import { chatModules } from "./fixtures/chat.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -44,7 +45,9 @@ function formHarness() {
   }
   const Field = () => null;
   const SubmitButton = () => null;
+  const { translate } = chatModules()("src/lib/i18n.ts");
   const dependencies = {
+    "@/lib/i18n": { useI18n: () => ({ t: key => translate("fr", key) }) },
     react: { useState, useRef, useTransition, useEffect() {} },
     "react/jsx-runtime": jsx,
     "next/link": { default: () => null },

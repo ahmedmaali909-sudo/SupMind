@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
@@ -12,6 +13,7 @@ export default function VerifyEmailForm({ initialEmail = "", onBack }: {
   initialEmail?: string;
   onBack?: () => void;
 }) {
+  const { t } = useI18n();
   const [email, setEmail] = useState(initialEmail);
   const [token, setToken] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -121,39 +123,39 @@ export default function VerifyEmailForm({ initialEmail = "", onBack }: {
 
   return (
     <AuthCard
-      title="Vérifier votre e-mail"
-      subtitle="Saisissez le code à 6 chiffres reçu par e-mail pour confirmer votre compte."
+      title={t("verifyEmailTitle")}
+      subtitle={t("verifyEmailText")}
       success={success}
       footer={
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-          <Link href="/auth/login" className={linkClass}>Retour à la connexion</Link>
+          <Link href="/auth/login" className={linkClass}>{t("authBackLogin")}</Link>
           {onBack
-            ? <button type="button" onClick={onBack} disabled={isBusy} className={linkClass}>Modifier l’inscription</button>
-            : <Link href="/auth/register" className={linkClass}>Créer un compte</Link>}
+            ? <button type="button" onClick={onBack} disabled={isBusy} className={linkClass}>{t("editSignup")}</button>
+            : <Link href="/auth/register" className={linkClass}>{t("authCreateAccount")}</Link>}
         </div>
       }
     >
-      {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-lg bg-[#4a1d2b] p-3 text-sm text-[#ff9db0]">{t(error)}</p>}
       <form noValidate onSubmit={handleVerify} aria-busy={isBusy} className="space-y-4">
-        <Field id="email" label="Adresse e-mail" type="email" autoComplete="email" value={email}
+        <Field id="email" label={t("authEmail")} type="email" autoComplete="email" value={email}
           disabled={isBusy} onChange={(event) => {
             setEmail(event.target.value);
             setToken("");
             setError("");
             setSuccess("");
           }} error={submitted && !isBusy ? addressError : ""} />
-        <Field id="otp" label="Code de vérification" type="text" inputMode="numeric" autoComplete="one-time-code"
+        <Field id="otp" label={t("otpCode")} type="text" inputMode="numeric" autoComplete="one-time-code"
           pattern="[0-9]{6}" maxLength={6} value={token} disabled={isBusy} spellCheck={false}
           onChange={(event) => setToken(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
           error={submitted && !isBusy ? tokenError : ""} />
-        <SubmitButton pending={busy === "verify" || isPending} disabled={isBusy || verifyWait > 0} loading="Vérification…">
-          {verifyWait > 0 ? `Réessayer dans ${verifyWait} s` : "Vérifier mon e-mail"}
+        <SubmitButton pending={busy === "verify" || isPending} disabled={isBusy || verifyWait > 0} loading={t("verifying")}>
+          {verifyWait > 0 ? t("retryIn").replace("{n}", String(verifyWait)) : t("verifyEmail")}
         </SubmitButton>
         <button type="button" onClick={handleResend} disabled={isBusy || resendWait > 0}
           className={secondaryButtonClass}>
-          {busy === "resend" ? "Envoi…" : resendWait > 0 ? `Renvoyer le code dans ${resendWait} s` : "Renvoyer le code"}
+          {busy === "resend" ? t("sending") : resendWait > 0 ? t("resendIn").replace("{n}", String(resendWait)) : t("sendAgain")}
         </button>
-        <p className="text-sm text-slate-600 dark:text-slate-400">Code expiré ou introuvable ? Consultez vos courriers indésirables, puis demandez un nouveau code.</p>
+        <p className="text-sm text-[#b9b3cf]">{t("codeHelp")}</p>
       </form>
     </AuthCard>
   );

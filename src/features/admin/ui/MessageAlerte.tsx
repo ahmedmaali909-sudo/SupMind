@@ -1,3 +1,5 @@
+
+import { useI18n } from "@/lib/i18n";
 // Message affiché après une action : succès (vert), erreur (rouge) ou information (bleu).
 // Il apparaît en bas de l'écran, par-dessus la page.
 
@@ -21,6 +23,7 @@ const styles = {
 };
 
 export default function MessageAlerte({ message, onFermer }: Props) {
+  const { t } = useI18n();
   const { classe, Icone } = styles[message.type];
 
   return (
@@ -31,7 +34,7 @@ export default function MessageAlerte({ message, onFermer }: Props) {
     >
       <Icone className="mt-0.5 h-5 w-5 shrink-0" />
       <p className="flex-1">{message.texte}</p>
-      <button type="button" onClick={onFermer} aria-label="Fermer le message" className="shrink-0 rounded p-0.5 hover:bg-black/5">
+      <button type="button" onClick={onFermer} aria-label={t("Fermer le message")} className="shrink-0 rounded p-0.5 hover:bg-black/5">
         <IconeFermer className="h-4 w-4" />
       </button>
     </div>

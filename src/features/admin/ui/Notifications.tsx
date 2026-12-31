@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
+
 
 import { useEffect, useRef, useState } from "react";
 import { adminFetch, errorMessage, useAdminData } from "@/features/admin/services/admin-api";
@@ -16,6 +18,7 @@ const libelles = {
 };
 
 export default function Notifications() {
+  const { t } = useI18n();
   const [ouverte, setOuverte] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const { afficherMessage } = useAdmin();
@@ -71,26 +74,26 @@ export default function Notifications() {
           {/* Zone invisible : un clic en dehors de la liste la ferme */}
           <button
             type="button"
-            aria-label="Fermer les notifications"
+            aria-label={t("Fermer les notifications")}
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setOuverte(false)}
           />
 
-          <div className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-(--admin-bordure) bg-white shadow-xl">
+          <div className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-(--admin-bordure) bg-(--admin-carte) text-(--admin-texte) shadow-xl">
             <div className="flex items-center justify-between gap-2 border-b border-(--admin-bordure) px-4 py-2.5">
-              <p className="text-[14px] font-semibold text-(--admin-texte)">Notifications</p>
+              <p className="text-[14px] font-semibold text-(--admin-texte)">{t("Notifications")}</p>
               <button
                 type="button"
                 onClick={() => marquer("all")}
                 disabled={enCours || nonLues === 0}
                 className="text-[13px] font-semibold text-(--admin-accent-fonce) hover:underline disabled:text-slate-400 disabled:no-underline"
               >
-                Tout marquer comme lu
+                {t("Tout marquer comme lu")}
               </button>
             </div>
 
             {notifications.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[14px] text-(--admin-texte-doux)">{error ? "Indisponible" : data ? "Aucune notification." : "Chargement…"}</p>
+              <p className="px-4 py-6 text-center text-[14px] text-(--admin-texte-doux)">{t(error ? "Indisponible" : data ? "Aucune notification." : "Chargement…")}</p>
             ) : (
               <ul className="max-h-80 divide-y divide-(--admin-bordure) overflow-y-auto">
                 {notifications.map((n) => (
@@ -101,7 +104,7 @@ export default function Notifications() {
                         className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? "bg-transparent" : "bg-(--admin-accent)"}`}
                       />
                       <span>
-                        <span className={`block text-[14px] text-(--admin-texte) ${n.read ? "" : "font-semibold"}`}>{libelles[n.kind]}{n.title && " · " + n.title}</span>
+                        <span className={`block text-[14px] text-(--admin-texte) ${n.read ? "" : "font-semibold"}`}>{t(libelles[n.kind])}{n.title && " · " + n.title}</span>
                         <span className="text-[12px] text-(--admin-texte-doux)">{formaterDateHeure(n.created_at)}</span>
                       </span>
                     </button>

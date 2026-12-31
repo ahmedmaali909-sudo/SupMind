@@ -1,3 +1,5 @@
+
+import { useI18n } from "@/lib/i18n";
 // Les trois états d'une liste de données : chargement, erreur, vide.
 
 import { IconeAlerte, IconeDossier } from "./Icones";
@@ -14,6 +16,7 @@ export function Chargement({ texte = "Chargement…" }: { texte?: string }) {
 
 // Message d'erreur avec un bouton « Réessayer ».
 export function ErreurChargement({ message, onReessayer }: { message: string; onReessayer: () => void }) {
+  const { t } = useI18n();
   return (
     <div role="alert" className="flex flex-col items-center gap-2.5 rounded-xl bg-red-50 px-4 py-6 text-center">
       <IconeAlerte className="h-6 w-6 text-red-600" />
@@ -23,7 +26,7 @@ export function ErreurChargement({ message, onReessayer }: { message: string; on
         onClick={onReessayer}
         className="rounded-lg bg-red-600 px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-red-700"
       >
-        Réessayer
+        {t("chatRetry")}
       </button>
     </div>
   );

@@ -9,11 +9,14 @@ import {
   Field,
   GoogleButton,
   SubmitButton,
+  PasswordField,
   emailError,
   linkClass,
 } from "@/features/auth/ui/AuthUI";
+import { useI18n } from "@/lib/i18n";
 
 export default function RegisterForm() {
+  const { t } = useI18n();
   const [verificationEmail, setVerificationEmail] = useState("");
   const [values, setValues] = useState({ fullName: "", email: "", password: "", confirm: "" });
   const [submitted, setSubmitted] = useState(false);
@@ -84,22 +87,19 @@ export default function RegisterForm() {
 
   return (
     <AuthCard
-      title="Créer un compte"
-      subtitle="Rejoignez SupMind."
+      title={t("authRegisterTitle")}
+      subtitle={t("authRegisterSubtitle")}
       success={success}
-      footer={<>Déjà inscrit ? <Link href="/auth/login" className={linkClass}>Se connecter</Link></>}
+      footer={<>{t("authHasAccount")} <Link href="/auth/login" className={linkClass}>{t("authSignInLink")}</Link></>}
     >
-      {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">{error}</p>}
-      <form noValidate onSubmit={handleSubmit} className="space-y-4">
-        <Field {...bind("fullName")} label="Nom complet" autoComplete="name" />
-        <Field {...bind("email")} label="Adresse e-mail" type="email" autoComplete="email" />
-        <Field {...bind("password")} label="Mot de passe (8 caractères minimum)" type="password" autoComplete="new-password" />
-        <Field {...bind("confirm")} label="Confirmer le mot de passe" type="password" autoComplete="new-password"
+      {error && <p role="alert" className="mb-4 rounded-lg bg-[#4a1d2b] p-3 text-sm text-[#ff9db0]">{t(error)}</p>}
+      <form noValidate onSubmit={handleSubmit} className="grid items-end gap-3 sm:grid-cols-2 [&>button]:col-span-full">
+        <Field {...bind("fullName")} label={t("authFullName")} autoComplete="name" />
+        <Field {...bind("email")} label={t("authEmail")} type="email" autoComplete="email" />
+        <PasswordField {...bind("password")} label={t("authPasswordMin")} autoComplete="new-password" />
+        <PasswordField {...bind("confirm")} label={t("authConfirm")} autoComplete="new-password"
           error={liveMismatch || (submitted ? errors.confirm : "")} />
-        <SubmitButton pending={busy === "form"} disabled={busy !== null} loading="Création du compte…">S’inscrire</SubmitButton>
-        <p className="text-center text-sm">
-          <Link href="/auth/forgot-password" className={linkClass}>Mot de passe oublié ?</Link>
-        </p>
+        <SubmitButton pending={busy === "form"} disabled={busy !== null} loading="…">{t("authSignUp")}</SubmitButton>
       </form>
       <GoogleButton pending={busy === "google"} disabled={busy !== null} onClick={handleGoogle} />
     </AuthCard>

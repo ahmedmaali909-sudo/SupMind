@@ -7,7 +7,7 @@ import Footer from "@/features/home/ui/Footer";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen overflow-x-hidden bg-[#0b0816] text-[#f4f2fb] antialiased">
       <Navbar />
       <main>
         <Hero />

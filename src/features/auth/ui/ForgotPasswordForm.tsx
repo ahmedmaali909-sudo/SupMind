@@ -5,8 +5,10 @@ import { useState, type FormEvent } from "react";
 import { requestPasswordReset } from "@/lib/auth/client";
 import { AuthCard, Field, SubmitButton, emailError, linkClass } from "@/features/auth/ui/AuthUI";
 import VerifyRecoveryForm from "@/features/auth/ui/VerifyRecoveryForm";
+import { useI18n } from "@/lib/i18n";
 
 export default function ForgotPasswordForm() {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,21 +44,21 @@ export default function ForgotPasswordForm() {
 
   return (
     <AuthCard
-      title="Mot de passe oublié"
-      subtitle="Saisissez votre e-mail pour recevoir un code de récupération à 6 chiffres."
+      title={t("authForgotTitle")}
+      subtitle={t("authForgotSubtitle")}
       success=""
       footer={
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-          <Link href="/auth/login" className={linkClass}>Retour à la connexion</Link>
-          <Link href="/auth/register" className={linkClass}>Créer un compte</Link>
+          <Link href="/auth/login" className={linkClass}>{t("authBackLogin")}</Link>
+          <Link href="/auth/register" className={linkClass}>{t("authCreateAccount")}</Link>
         </div>
       }
     >
-      {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-lg bg-[#4a1d2b] p-3 text-sm text-[#ff9db0]">{t(error)}</p>}
       <form noValidate onSubmit={handleSubmit} className="space-y-4">
-        <Field id="email" label="Adresse e-mail" type="email" autoComplete="email" value={email}
+        <Field id="email" label={t("authEmail")} type="email" autoComplete="email" value={email}
           onChange={(event) => setEmail(event.target.value)} error={submitted ? validationError : ""} />
-        <SubmitButton pending={busy} disabled={busy} loading="Envoi…">Envoyer le code</SubmitButton>
+        <SubmitButton pending={busy} disabled={busy} loading="…">{t("authSendCode")}</SubmitButton>
       </form>
     </AuthCard>
   );

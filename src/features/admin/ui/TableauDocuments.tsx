@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
+
 
 // Tableau des documents, utilisé par le tableau de bord ET par la page « Gestion des documents ».
 // Sur ordinateur : un tableau. Sur téléphone : une carte par document.
@@ -6,7 +8,7 @@
 import { useState, type ComponentType } from "react";
 import { useAdmin } from "./AdminContext";
 import ConfirmationSuppression from "./ConfirmationSuppression";
-import { formaterDateHeure, libellesStatut } from "./format";
+import { formaterDateHeure } from "./format";
 import { IconeOeil, IconePdf, IconePoubelle, IconeRemplacer, IconeTelecharger } from "./Icones";
 import { errorMessage } from "@/features/admin/services/admin-api";
 import FenetreAjout from "./FenetreAjout";
@@ -20,6 +22,7 @@ type Props = {
 };
 
 export default function TableauDocuments({ documents, onChangement, afficherTitre = false }: Props) {
+  const { t } = useI18n();
   const { afficherMessage, profil } = useAdmin();
   const [formulaire, setFormulaire] = useState<{ document: DocumentRow; reprise?: boolean } | null>(null);
   const [aSupprimer, setASupprimer] = useState<DocumentRow | null>(null);
@@ -83,16 +86,16 @@ export default function TableauDocuments({ documents, onChangement, afficherTitr
           <button className={classeAction} onClick={() => action(async () => {
             const { outcome } = await indexerDocument(doc.id);
             return outcome === "ready" ? "Déjà indexé." : outcome === "existing" ? "Indexation déjà demandée." : "Indexation en file d’attente.";
-          })}>{doc.status === "failed" ? "Réessayer" : "Indexer"}</button>
+          })}>{doc.status === "failed" ? t("retry") : t("Indexer")}</button>
         )}
         {["awaiting_upload", "validating", "unverified"].includes(doc.uploadState) && (
           <button className={classeAction} onClick={() => action(async () => {
             await verifierDocument(doc.id);
             return "PDF vérifié.";
-          })}>Vérifier</button>
+          })}>{t("Vérifier")}</button>
         )}
         {doc.uploadState === "awaiting_upload" && doc.uploadedBy === profil.id && (
-          <button className={classeAction} onClick={() => setFormulaire({ document: doc, reprise: true })}>Reprendre</button>
+          <button className={classeAction} onClick={() => setFormulaire({ document: doc, reprise: true })}>{t("Reprendre")}</button>
         )}
       </fieldset>
     );
@@ -100,11 +103,11 @@ export default function TableauDocuments({ documents, onChangement, afficherTitr
 
   return (
     <>
-      {apercu && <div role="dialog" aria-modal="true" aria-label={apercu.doc.title} className="fixed inset-0 z-[70] flex flex-col gap-3 bg-white p-4">
+      {apercu && <div role="dialog" aria-modal="true" aria-label={apercu.doc.title} className="fixed inset-0 z-[70] flex flex-col gap-3 bg-(--admin-carte) p-4 text-(--admin-texte)">
         <div className="flex flex-wrap items-center justify-between gap-3"><strong>{apercu.doc.title}</strong>
-          <button onClick={()=>voir(apercu.doc)}>Recharger l’aperçu</button>
-          <a href={apercu.url} target="_blank" rel="noopener noreferrer">Ouvrir dans un onglet</a>
-          <button autoFocus onClick={()=>setApercu(null)}>Fermer</button>
+          <button onClick={()=>voir(apercu.doc)}>{t("Recharger l’aperçu")}</button>
+          <a href={apercu.url} target="_blank" rel="noopener noreferrer">{t("Ouvrir dans un onglet")}</a>
+          <button autoFocus onClick={()=>setApercu(null)}>{t("Fermer")}</button>
         </div><iframe title={apercu.doc.title} src={apercu.url} referrerPolicy="no-referrer" className="w-full flex-1"/>
       </div>}
       {formulaire && <FenetreAjout {...formulaire} onFermer={() => setFormulaire(null)} onAjoute={onChangement} />}
@@ -113,11 +116,11 @@ export default function TableauDocuments({ documents, onChangement, afficherTitr
         <table className="w-full text-left text-[14px]">
           <thead>
             <tr className="bg-(--admin-entete-tableau) text-(--admin-texte)">
-              <th className="rounded-l-lg px-3 py-2 text-[13px] font-semibold">Nom du fichier</th>
-              <th className="px-3 py-2 text-[13px] font-semibold">Catégorie</th>
-              <th className="px-3 py-2 text-[13px] font-semibold">Date d&apos;ajout</th>
-              <th className="px-3 py-2 text-[13px] font-semibold">Statut</th>
-              <th className="rounded-r-lg px-3 py-2 text-center text-[13px] font-semibold">Actions</th>
+              <th className="rounded-l-lg px-3 py-2 text-[13px] font-semibold">{t("Nom du fichier")}</th>
+              <th className="px-3 py-2 text-[13px] font-semibold">{t("Catégorie")}</th>
+              <th className="px-3 py-2 text-[13px] font-semibold">{t("Date d&apos;ajout")}</th>
+              <th className="px-3 py-2 text-[13px] font-semibold">{t("Statut")}</th>
+              <th className="rounded-r-lg px-3 py-2 text-center text-[13px] font-semibold">{t("Actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-(--admin-bordure)">
@@ -128,7 +131,7 @@ export default function TableauDocuments({ documents, onChangement, afficherTitr
                     <IconePdf className="h-5 w-5 shrink-0" />
                     <div className="min-w-0">
                       <p className="truncate text-(--admin-texte)">{doc.fileName}</p>
-                      {afficherTitre && <p className="truncate text-[12px] text-(--admin-texte-doux)">{doc.title} · {(doc.fileSize ?? doc.expectedSize)?.toLocaleString("fr-FR") ?? "—"} octets</p>}
+                      {afficherTitre && <p className="truncate text-[12px] text-(--admin-texte-doux)">{doc.title} · {(doc.fileSize ?? doc.expectedSize)?.toLocaleString("fr-FR") ?? "—"} {t("octets")}</p>}
                     </div>
                   </div>
                 </td>
@@ -156,7 +159,7 @@ export default function TableauDocuments({ documents, onChangement, afficherTitr
               <IconePdf className="mt-0.5 h-5 w-5 shrink-0" />
               <div className="min-w-0">
                 <p className="text-[14px] break-all text-(--admin-texte)">{doc.fileName}</p>
-                {afficherTitre && <p className="text-[12px] text-(--admin-texte-doux)">{doc.title} · {(doc.fileSize ?? doc.expectedSize)?.toLocaleString("fr-FR") ?? "—"} octets</p>}
+                {afficherTitre && <p className="text-[12px] text-(--admin-texte-doux)">{doc.title} · {(doc.fileSize ?? doc.expectedSize)?.toLocaleString("fr-FR") ?? "—"} {t("octets")}</p>}
               </div>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -201,6 +204,7 @@ function BadgeCategorie({ categorie }: { categorie: string }) {
 
 // Point coloré + texte du statut (ready -> « Indexé »).
 function Statut({ doc }: { doc: DocumentRow }) {
+  const { t } = useI18n();
   if (doc.uploadState !== "uploaded") {
     const libelles = {
       awaiting_upload: "Envoi incomplet", unverified: "À vérifier", validating: "Vérification en cours",
@@ -213,15 +217,15 @@ function Statut({ doc }: { doc: DocumentRow }) {
   return (<>
     <span className="inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap" style={{ color: `var(--admin-statut, ${texte})` }}>
       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: point }} />
-      {doc.indexing?.jobState === "queued" ? "En file" : libellesStatut[doc.status]}
+      {doc.indexing?.jobState === "queued" ? t("En file") : t(({pending:"adminPending",processing:"adminProcessing",ready:"adminReady",failed:"adminFailed"})[doc.status])}
     </span>
-    {index && <details className="text-xs text-(--admin-texte-doux)"><summary>Détails d’indexation</summary>
-      {index.pageCount != null && <p>{index.pageCount} page(s)</p>}
-      {index.chunkCount != null && <p>{index.chunkCount} fragment(s)</p>}
-      {index.model && <p>{index.model} · {index.dimensions} dimensions</p>}
+    {index && <details className="text-xs text-(--admin-texte-doux)"><summary>{t("Détails d’indexation")}</summary>
+      {index.pageCount != null && <p>{index.pageCount} {t("page(s)")}</p>}
+      {index.chunkCount != null && <p>{index.chunkCount} {t("fragment(s)")}</p>}
+      {index.model && <p>{index.model} · {index.dimensions} {t("dimensions")}</p>}
       {index.durationMs != null && <p>{index.durationMs / 1000} s</p>}
-      {index.errorCode && <p>{index.errorCode === "OCR_REQUIRED" ? "PDF scanné · OCR nécessaire" : index.errorCode}</p>}
-      {index.activeIndexAvailable && doc.status !== "ready" && <p>Index précédent disponible</p>}
+      {index.errorCode && <p>{index.errorCode === "OCR_REQUIRED" ? t("PDF scanné · OCR nécessaire") : index.errorCode}</p>}
+      {index.activeIndexAvailable && doc.status !== "ready" && <p>{t("Index précédent disponible")}</p>}
     </details>}</>
   );
 }

@@ -13,8 +13,10 @@ import TitreSection from "@/features/admin/ui/TitreSection";
 import { useDonnees } from "@/features/admin/ui/useDonnees";
 import { adminFetch } from "@/features/admin/services/admin-api";
 import type { DirectoryUser, PageResult } from "@/server/admin/types";
+import { useI18n } from "@/lib/i18n";
 
 export default function Page() {
+  const { t, locale } = useI18n();
   const [recherche, setRecherche] = useState("");
   const [filterRole,setRole] = useState("");
   const [query, setQuery] = useState({ search: "", filterRole:"", page: 1 });
@@ -30,27 +32,27 @@ export default function Page() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-[20px] leading-tight font-bold md:text-[22px]">Utilisateurs</h1>
-        <p className="mt-0.5 text-[14px] text-(--admin-texte-doux)">Comptes ayant accès à SupMind.</p>
+        <h1 className="text-[20px] leading-tight font-bold md:text-[22px]">{t("adminUsersTitle")}</h1>
+        <p className="mt-0.5 text-[14px] text-(--admin-texte-doux)">{t("adminUsersSubtitle")}</p>
       </div>
 
       <section className={classeCarte}>
         <div className="mb-3">
-          <button onClick={recharger} className="text-sm text-(--admin-accent-fonce)">Actualiser</button>
-          <TitreSection Icone={IconeUtilisateurs} titre="Liste des utilisateurs" />
+          <button onClick={recharger} className="text-sm text-(--admin-accent-fonce)">{t("adminRefresh")}</button>
+          <TitreSection Icone={IconeUtilisateurs} titre={t("adminUsersList")} />
         </div>
 
-        <select aria-label="Filtrer par rôle" value={filterRole} onChange={e=>setRole(e.target.value)} className={classeChamp+" mb-2 sm:max-w-48"}>
-          <option value="">Tous les rôles</option><option value="student">Étudiants</option><option value="admin">Administrateurs</option>
+        <select aria-label={t("Filtrer par rôle")} value={filterRole} onChange={e=>setRole(e.target.value)} className={classeChamp+" mb-2 sm:max-w-48"}>
+          <option value="">{t("adminAllRoles")}</option><option value="student">{t("adminStudents")}</option><option value="admin">{t("adminAdmins")}</option>
         </select>
         <label className="relative mb-3 block">
-          <span className="sr-only">Rechercher</span>
+          <span className="sr-only">{t("adminSearch")}</span>
           <IconeRecherche className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-(--admin-texte-doux)" />
           <input
             type="search" maxLength={100}
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Rechercher par nom ou e-mail…"
+            placeholder={t("adminSearchUsers")}
             className={`${classeChamp} pl-9`}
           />
         </label>
@@ -58,9 +60,9 @@ export default function Page() {
         {erreur ? (
           <ErreurChargement message={erreur} onReessayer={recharger} />
         ) : chargement || !data || !profils ? (
-          <Chargement texte="Chargement des utilisateurs…" />
+          <Chargement texte={t("adminLoadingUsers")} />
         ) : profils.length === 0 && !query.search && !query.filterRole ? (
-          <EtatVide texte="Aucun utilisateur inscrit pour le moment." />
+          <EtatVide texte={t("adminNoUsers")} />
         ) : profils.length === 0 ? (
           <EtatVide texte={`Aucun utilisateur trouvé pour « ${recherche.trim()} ».`} />
         ) : (
@@ -70,10 +72,10 @@ export default function Page() {
               <table className="w-full text-left text-[14px]">
                 <thead>
                   <tr className="bg-(--admin-entete-tableau)">
-                    <th className="rounded-l-lg px-3 py-2 text-[13px] font-semibold">Nom</th>
-                    <th className="px-3 py-2 text-[13px] font-semibold">Email</th>
-                    <th className="px-3 py-2 text-[13px]">Inscription</th>
-                    <th className="rounded-r-lg px-3 py-2 text-[13px] font-semibold">Rôle</th>
+                    <th className="rounded-l-lg px-3 py-2 text-[13px] font-semibold">{t("adminName")}</th>
+                    <th className="px-3 py-2 text-[13px] font-semibold">{t("adminEmail")}</th>
+                    <th className="px-3 py-2 text-[13px]">{t("adminRegistered")}</th>
+                    <th className="rounded-r-lg px-3 py-2 text-[13px] font-semibold">{t("adminRole")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-(--admin-bordure)">
@@ -86,7 +88,7 @@ export default function Page() {
                         </div>
                       </td>
                       <td className="px-3 py-1.5 text-(--admin-texte-doux)">{p.email ?? "Indisponible"}</td>
-                      <td className="px-3">{new Date(p.createdAt).toLocaleDateString("fr-FR")}</td>
+                      <td className="px-3">{new Date(p.createdAt).toLocaleDateString(locale === "ar" ? "ar-MA" : locale === "en" ? "en-US" : "fr-FR")}</td>
                       <td className="px-3 py-1.5">
                         <BadgeRole role={p.role} />
                       </td>
@@ -103,7 +105,7 @@ export default function Page() {
                   <Avatar url={p.avatarUrl} nom={p.fullName || "Indisponible"} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[14px] font-medium">{p.fullName || "Indisponible"}</p>
-                    <p className="text-xs">Inscription · {new Date(p.createdAt).toLocaleDateString("fr-FR")}</p>
+                    <p className="text-xs">{t("adminRegistered")} · {new Date(p.createdAt).toLocaleDateString(locale === "ar" ? "ar-MA" : locale === "en" ? "en-US" : "fr-FR")}</p>
                     <p className="text-[12px] break-all text-(--admin-texte-doux)">{p.email ?? "Indisponible"}</p>
                   </div>
                   <BadgeRole role={p.role} />
@@ -112,11 +114,11 @@ export default function Page() {
             </ul>
 
             <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px] text-(--admin-texte-doux)">
-              {data.pagination.total} utilisateur(s)
+              {data.pagination.total} {t("utilisateur(s)")}
               {data.pagination.totalPages > 1 && <>
-                <button disabled={query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}>Précédent</button>
+                <button disabled={query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}>{t("adminPrevious")}</button>
                 {query.page} / {data.pagination.totalPages}
-                <button disabled={query.page >= data.pagination.totalPages} onClick={() => setQuery({ ...query, page: query.page + 1 })}>Suivant</button>
+                <button disabled={query.page >= data.pagination.totalPages} onClick={() => setQuery({ ...query, page: query.page + 1 })}>{t("adminNext")}</button>
               </>}
             </div>
           </>
@@ -138,6 +140,7 @@ function Avatar({ nom,url }: { nom: string;url:string|null }) {
 
 // Étiquette du rôle : vert foncé pour les administrateurs, bleu pour les étudiants.
 function BadgeRole({ role }: { role: RoleProfil }) {
+  const { t } = useI18n();
   const estAdmin = role === "admin";
   return (
     <span
@@ -145,7 +148,7 @@ function BadgeRole({ role }: { role: RoleProfil }) {
         estAdmin ? "bg-(--admin-primaire) text-white" : "bg-(--admin-bleu-clair) text-blue-800"
       }`}
     >
-      {libellesRole[role]}
+      {t(libellesRole[role])}
     </span>
   );
 }

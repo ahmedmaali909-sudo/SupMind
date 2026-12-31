@@ -12,7 +12,7 @@ export default function MessageBubble({ message }: { message: Message }) {
       <div className="flex justify-end">
         <div
           dir="auto"
-          className="max-w-[85%] rounded-2xl rounded-tr-sm bg-blue-900 px-4 py-2.5 text-sm break-words whitespace-pre-wrap text-white"
+          className="max-w-[85%] rounded-2xl rounded-tr-sm bg-(--sup-primary) px-4 py-2.5 text-sm break-words whitespace-pre-wrap text-(--sup-primary-text)"
         >
           {message.content}
         </div>
@@ -24,7 +24,7 @@ export default function MessageBubble({ message }: { message: Message }) {
   const dir = /^[^A-Za-zÀ-ÿ]*[\u0600-\u06FF]/.test(message.content) ? "rtl" : "ltr";
 
   return (
-    <div className="max-w-full rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-4 text-sm leading-relaxed sm:max-w-[85%] dark:border-slate-700 dark:bg-slate-800">
+    <div className="max-w-full rounded-2xl rounded-tl-sm border border-(--sup-border) bg-(--sup-surface) p-4 text-sm leading-relaxed text-(--sup-text) sm:max-w-[85%]">
       <div dir={dir} className="markdown">
         <ReactMarkdown skipHtml urlTransform={safeMarkdownUrl} remarkPlugins={[remarkGfm]}
           components={{ img: () => null, a: ({ href, children }) => href
@@ -32,7 +32,7 @@ export default function MessageBubble({ message }: { message: Message }) {
       </div>
       {message.answerId && <AnswerFeedback id={message.answerId} />}
       {message.sources && message.sources.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-2 dark:border-slate-700">
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-[#32294f] pt-2">
           {message.sources.map((s) => (
             <SourceBadge key={s.chunkId ?? `${s.file}-${s.page}`} source={s} />
           ))}

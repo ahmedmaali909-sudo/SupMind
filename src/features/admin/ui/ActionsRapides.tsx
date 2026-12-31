@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useAdmin } from "./AdminContext";
 import { IconeActualiser, IconeEngrenage, IconeLivre, IconeNuageEnvoi } from "./Icones";
 import { actualiserIndexation } from "./services";
+import { useI18n } from "@/lib/i18n";
 
 type Props = {
   onAjouter: () => void; // Ouvre la fenêtre « Ajouter un PDF »
@@ -20,6 +21,7 @@ const classeTuile =
 export default function ActionsRapides({ onAjouter, onIndexationTerminee }: Props) {
   const { afficherMessage } = useAdmin();
   const [indexationEnCours, setIndexationEnCours] = useState(false);
+  const { t } = useI18n();
 
   // « Actualiser l'indexation » : chargement court, puis message de succès.
   async function actualiser() {
@@ -46,7 +48,7 @@ export default function ActionsRapides({ onAjouter, onIndexationTerminee }: Prop
     <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-3">
       <button type="button" onClick={onAjouter} className={`${classeTuile} bg-(--admin-action-vert)`}>
         <IconeNuageEnvoi className="h-6 w-6 text-(--admin-accent-fonce)" />
-        Ajouter un PDF
+        {t("adminAddPdf")}
       </button>
 
       <button
@@ -57,18 +59,18 @@ export default function ActionsRapides({ onAjouter, onIndexationTerminee }: Prop
       >
         {/* L'icône tourne pendant l'indexation */}
         <IconeActualiser className={`h-6 w-6 text-(--admin-bleu) ${indexationEnCours ? "animate-spin" : ""}`} />
-        {indexationEnCours ? "Indexation en cours…" : "Actualiser l'indexation"}
+        {indexationEnCours ? t("adminIndexing") : t("adminRefreshIndex")}
       </button>
 
       <Link href="/admin/documents" className={`${classeTuile} bg-(--admin-action-violet)`}>
         <IconeLivre className="h-6 w-6 text-(--admin-violet)" />
-        Consulter les documents
+        {t("adminViewDocuments")}
       </Link>
 
       <Link href="/admin/settings" className={`${classeTuile} bg-(--admin-action-orange)`}
       >
         <IconeEngrenage className="h-6 w-6 text-(--admin-orange)" />
-        Paramètres avancés
+        {t("adminSettings")}
       </Link>
     </div>
   );

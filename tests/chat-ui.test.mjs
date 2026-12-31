@@ -28,12 +28,12 @@ test("provider diagnostics and network errors never appear in frontend errors, i
     }
   }
 });
-test("actual Markdown rendering removes raw HTML, images and unsafe links while preserving safe links and dark styling", () => {
+test("actual Markdown rendering removes raw HTML, images and unsafe links while preserving safe links and permanent dark styling", () => {
   const load = chatModules({ "react/jsx-runtime": jsx, "react-markdown": { default: ReactMarkdown }, "remark-gfm": { default: remarkGfm }, "lucide-react": { FileText: () => jsx.jsx("svg", {}) } });
   const Bubble = load("src/features/chatbot/ui/MessageBubble.tsx").default;
   const content = '<script>alert("x")</script>\n\n![tracker](https://evil.test/tracker.png)\n\n[bad](javascript:alert%281%29) [safe](https://example.test)';
   const html = renderToStaticMarkup(jsx.jsx(Bubble, { message: { id: USER, role: "assistant", content, sources: [{ file: "Official title", page: 2, id: 1, excerpt: "<script>malicious</script>" }] } }));
-  assert.doesNotMatch(html, /<script|<img|href="javascript:/); assert.match(html, /noopener noreferrer/); assert.match(html, /dark:bg-slate-800/);
+  assert.doesNotMatch(html, /<script|<img|href="javascript:/); assert.match(html, /noopener noreferrer/); assert.match(html, /--sup-surface/);
   assert.match(html, /Official title/); assert.match(html, /p\.2/); assert.match(html, /&lt;script&gt;/);
 });
 test("chatbot production integration contains no mock response dependency or separate dev-chat route", () => {

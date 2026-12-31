@@ -1,13 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Message } from "@/features/chatbot/types";
 import MessageBubble from "./MessageBubble";
-
-const suggestions = [
-  "Comment valider mon stage de L2 ?",
-  "Quelle est la mission de SupNum ?",
-  "متى الامتحانات القادمة؟",
-  "What is the vision of SupNum for 2030?",
-];
+import { useI18n } from "@/lib/i18n";
 
 type Props = {
   messages: Message[];
@@ -17,6 +11,8 @@ type Props = {
 
 export default function MessageList({ messages, typing, onSuggest }: Props) {
   const end = useRef<HTMLDivElement>(null);
+  const { t } = useI18n();
+  const suggestions = [t("suggestionStage"), t("suggestionMission"), t("suggestionExams"), t("suggestionVision")];
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -27,15 +23,18 @@ export default function MessageList({ messages, typing, onSuggest }: Props) {
       <div className="mx-auto max-w-3xl space-y-4">
         {messages.length === 0 && (
           <div className="pt-10 text-center">
-            <h2 className="text-xl font-bold">Comment puis-je t&apos;aider ?</h2>
-            <p className="mt-1 text-sm text-slate-500">Pose ta question sur SupNum en français, en arabe ou en anglais.</p>
+            <div className="mx-auto mb-5 grid size-20 place-items-center rounded-full border border-(--sup-border) bg-(--sup-primary-soft) shadow-[0_12px_40px_rgba(101,65,216,.18)]">
+              <svg width="44" height="44" viewBox="0 0 24 30" aria-label="SupMind"><path d="M22 1 3 9v8l19-8z" fill="#8b6cf6"/><path d="M3 12l19 6v3L3 17z" fill="#6541d8"/><path d="M22 13v8L2 29v-8z" fill="#5b4bd6"/></svg>
+            </div>
+            <h2 className="text-xl font-semibold text-(--sup-text)">{t("chatHelp")}</h2>
+            <p className="mt-2 text-sm text-(--sup-text-muted)">{t("chatHelpText")}</p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               {suggestions.map((s) => (
                 <button
                   key={s}
                   dir="auto"
                   onClick={() => onSuggest(s)}
-                  className="rounded-xl border border-slate-200 bg-white p-3 text-sm hover:border-cyan-500 dark:border-slate-700 dark:bg-slate-800"
+                  className="rounded-xl border border-(--sup-border) bg-(--sup-surface) p-3 text-sm text-(--sup-text) hover:border-(--sup-primary)"
                 >
                   {s}
                 </button>
@@ -49,8 +48,8 @@ export default function MessageList({ messages, typing, onSuggest }: Props) {
         ))}
 
         {typing && (
-          <p role="status" className="animate-pulse text-xs text-slate-400">
-            L&apos;assistant réfléchit…
+          <p role="status" className="animate-pulse text-xs text-(--sup-text-faint)">
+            {t("chatThinking")}
           </p>
         )}
         <div ref={end} />

@@ -193,6 +193,7 @@ function componentHarness() {
     return [slots[index], next => { slots[index] = typeof next === "function" ? next(slots[index]) : next; }];
   }
   const component = compile("../src/features/chatbot/ui/ChatbotClient.tsx", {
+    "@/lib/i18n": { useI18n: () => ({ t: key => key }) },
     react: {
       useState,
       useRef(initial) { const index = cursor++; if (!(index in slots)) slots[index] = { current: initial }; return slots[index]; },

@@ -1,13 +1,13 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Menu, Moon, Sun } from "lucide-react";
+import { Menu } from "lucide-react";
 import ChatInput from "@/features/chatbot/ui/ChatInput";
 import MessageList from "@/features/chatbot/ui/MessageList";
 import Sidebar from "@/features/chatbot/ui/Sidebar";
 import { createConversationStore, type Submission } from "@/features/chatbot/ui/chatStore";
 import { askAssistant, ChatRequestError } from "@/features/chatbot/ui/chatApi";
-import { useTheme } from "@/features/chatbot/ui/theme";
 import { onAuthChange, signOut } from "@/lib/auth/client";
 
 type Running = { submission: Submission; controller: AbortController };
@@ -18,9 +18,9 @@ function cancelRequest(store: ReturnType<typeof createConversationStore>, runnin
 }
 
 export default function ChatbotPage({ userId }: { userId: string }) {
+  const { t } = useI18n();
   const [store] = useState(() => createConversationStore(userId));
   const conversations = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
-  const { isDark, toggle } = useTheme();
   const [activeId, setActiveId] = useState(""); // "" = nouvelle conversation
   const [pending, setPending] = useState<string[]>([]); // conversations en attente
   const [menuOpen, setMenuOpen] = useState(false);
@@ -132,7 +132,7 @@ export default function ChatbotPage({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="flex h-dvh bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100">
+    <div className="flex h-dvh bg-(--sup-bg) text-(--sup-text)">
       <Sidebar
         conversations={conversations}
         activeId={activeId}
@@ -152,26 +152,19 @@ export default function ChatbotPage({ userId }: { userId: string }) {
       />
 
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900">
-          <button onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" className="lg:hidden">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-(--sup-border) bg-(--sup-header) px-4 backdrop-blur-xl">
+          <button onClick={() => setMenuOpen(true)} aria-label={t("chatOpenMenu")} className="lg:hidden">
             <Menu className="h-5 w-5" />
           </button>
-          <h1 className="flex-1 truncate text-sm font-semibold">SupMind · Assistant Pédagogique & Admin</h1>
-          <button onClick={toggle} aria-label={isDark ? "Activer le thème clair" : "Activer le thème sombre"} aria-pressed={isDark} className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-slate-800">
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
+          <h1 className="flex-1 truncate text-sm font-semibold">{t("chatHeaderTitle")}</h1>
         </header>
 
         <MessageList messages={active?.messages ?? []} typing={typing} onSuggest={send} />
-        {failure?.id === activeId && <p role="alert" dir="auto" className="mx-auto w-full max-w-3xl px-4 py-2 text-sm text-red-700 dark:text-red-300">{failure.message}</p>}
+        {failure?.id === activeId && <p role="alert" dir="auto" className="mx-auto w-full max-w-3xl px-4 py-2 text-sm text-[#ff9db0]">{failure.message}</p>}
         {!typing && !loggingOut && active?.messages.at(-1)?.role === "user" && <div className="mx-auto w-full max-w-3xl px-4 pb-2">
           <button disabled={retryWait > 0 || !store.isActive()} onClick={() => void send(active.messages.at(-1)!.content, true)}
-            className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs disabled:opacity-50 dark:border-slate-700">
-            {/[\u0600-\u06ff]/.test(active.messages.at(-1)!.content)
-              ? retryWait > 0 ? `أعد المحاولة بعد ${retryWait} ث` : "إعادة المحاولة"
-              : /\b(what|who|when|how|are|is|the)\b/i.test(active.messages.at(-1)!.content)
-                ? retryWait > 0 ? `Retry in ${retryWait} s` : "Retry"
-                : retryWait > 0 ? `Réessayer dans ${retryWait} s` : "Réessayer"}
+            className="rounded-lg border border-[#32294f] px-3 py-1.5 text-xs text-[#c9c3e0] disabled:opacity-50">
+            {retryWait > 0 ? t("retryIn").replace("{n}", String(retryWait)) : t("retry")}
           </button>
         </div>}
         {/* key : le champ se vide quand on change de conversation */}

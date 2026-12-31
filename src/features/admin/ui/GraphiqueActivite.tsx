@@ -1,3 +1,5 @@
+
+import { useI18n } from "@/lib/i18n";
 // Graphique « Activité récente » : courbe verte des questions posées par jour, dessinée en SVG.
 
 import { formaterJourMois, jourCourt } from "./format";
@@ -23,7 +25,8 @@ function pasArrondi(maximum: number): number {
 }
 
 export default function GraphiqueActivite({ points, periode }: { points: PointActivite[]; periode: 7 | 30 }) {
-  if (points.length === 0) return <p className="grid min-h-40 place-items-center text-sm text-(--admin-texte-doux)">Indisponible</p>;
+  const { t } = useI18n();
+  if (points.length === 0) return <p className="grid min-h-40 place-items-center text-sm text-(--admin-texte-doux)">{t("Indisponible")}</p>;
 
   const largeurUtile = LARGEUR - MARGE.gauche - MARGE.droite;
   const hauteurUtile = HAUTEUR - MARGE.haut - MARGE.bas;
@@ -109,7 +112,7 @@ export default function GraphiqueActivite({ points, periode }: { points: PointAc
             cx={x(i)}
             cy={y(point.questions)}
             r={surSeptJours ? 4.5 : 3}
-            fill="white"
+            fill="var(--admin-carte)"
             stroke={couleurs.accentFonce}
             strokeWidth="2.2"
           >

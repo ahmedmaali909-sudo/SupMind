@@ -1,7 +1,58 @@
 @import "tailwindcss";
+@import "@fontsource-variable/outfit/index.css";
+@import "@fontsource-variable/noto-kufi-arabic/index.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+html { color-scheme: dark; }
 
-html { color-scheme: light; }
-html.dark { color-scheme: dark; }
+:root {
+  --sup-bg: #0b0816;
+  --sup-bg-soft: #100c1f;
+  --sup-surface: #151027;
+  --sup-surface-raised: #1d1733;
+  --sup-border: #32294f;
+  --sup-border-strong: #4a3d75;
+  --sup-text: #f4f2fb;
+  --sup-text-muted: #c9c3e0;
+  --sup-text-faint: #aaa3c2;
+  --sup-primary: #6541d8;
+  --sup-primary-hover: #7a57dc;
+  --sup-primary-soft: #2a2050;
+  --sup-primary-text: #ffffff;
+  --sup-danger: #ff9db0;
+  --sup-danger-soft: #4a1d2b;
+  --sup-success: #68d6ad;
+  --sup-success-soft: #17382f;
+  --sup-input: #0b0816;
+  --sup-input-border: #6b609a;
+  --sup-ring: #a890ff;
+  --sup-sidebar: #100c1f;
+  --sup-header: rgba(16,12,31,.92);
+}
 
+html, body { max-width: 100%; overflow-x: hidden; }
+html[dir="ltr"] body { font-family: "Outfit Variable", sans-serif; }
+html[dir="rtl"] body { font-family: "Noto Kufi Arabic Variable", "Outfit Variable", sans-serif; }
+
+.ribbon {
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px #8b6cf6);
+  animation: ribbonFloat 7s ease-in-out infinite alternate;
+}
+@keyframes ribbonFloat {
+  from { transform: translateY(-14px); }
+  to { transform: translateY(14px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ribbon { animation: none; }
+  * { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
+
+
+.auth-screen {
+  padding: 72px 16px 16px;
+  background:radial-gradient(circle at 20% 20%,#2a1b5e,transparent 55%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 600' preserveAspectRatio='none' fill='none'%3E%3Cpath d='M0 480C250 300 450 640 1000 360' stroke='%238b6cf6' stroke-width='2'/%3E%3Cpath d='M0 510C280 340 500 660 1000 400' stroke='%23c264e8' stroke-opacity='.6'/%3E%3Cpath d='M0 540C320 390 540 680 1000 440' stroke='%234f8cff' stroke-opacity='.5'/%3E%3C/svg%3E") center/100% 100%,#0b0816;
+}
+.auth-card { min-width: 0; }
+select, select option { color-scheme: dark; }
+select option { background-color: var(--sup-surface); color: var(--sup-text); }
+@media (max-width: 800px) { .auth-screen > header { background: var(--sup-surface); border-bottom: 1px solid var(--sup-border); border-radius: 0 0 20px 20px; } }

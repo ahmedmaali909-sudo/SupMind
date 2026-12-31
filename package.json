@@ -23,9 +23,16 @@
     "ai:reproduce": "node --env-file-if-exists=.env.local scripts/reproduce-chat.mjs",
     "rag:validate-providers": "node --env-file-if-exists=.env.local --conditions=react-server --import=tsx scripts/rag-provider-validation.ts"
   },
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource-variable/noto-kufi-arabic": "^6.0.1",
+    "@fontsource-variable/outfit": "^6.0.1",
     "@huggingface/transformers": "4.3.2",
+    "@splinetool/react-spline": "^4.2.0",
+    "@splinetool/runtime": "^2.0.259",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.96.0",

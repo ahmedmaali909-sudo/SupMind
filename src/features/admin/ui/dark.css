@@ -1,20 +1,25 @@
 [data-admin-dark="true"] {
   color-scheme: dark;
-  --admin-fond: #102322;
-  --admin-texte: #e6f4ef;
-  --admin-texte-doux: #abc6bd;
-  --admin-bordure: #405852;
-  --admin-entete-tableau: #28413a;
-  --admin-banniere-debut: #21473e;
-  --admin-banniere-fin: #315b50;
-  --admin-primaire-clair: #294b40;
-  --admin-accent-fonce: #92e1c3;
-  --admin-action-vert: #264a3c;
+  --admin-fond: #0b0816;
+  --admin-carte: #151027;
+  --admin-texte: #f4f2fb;
+  --admin-texte-doux: #b9b3cf;
+  --admin-bordure: #32294f;
+  --admin-entete-tableau: #211a3d;
+  --admin-banniere-debut: #2a1b5e;
+  --admin-banniere-fin: #6541d8;
+  --admin-primaire: #6541d8;
+  --admin-primaire-fonce: #7a57dc;
+  --admin-primaire-clair: #2a2050;
+  --admin-accent-fonce: #b7a4ff;
+  --admin-action-vert: #17382f;
   --admin-action-bleu: #223e57;
-  --admin-action-violet: #40364f;
+  --admin-action-violet: #2a2050;
   --admin-action-orange: #50402f;
-  --admin-statut: #d3e4de;
+  --admin-statut: #d7d1e8;
 }
-[data-admin-dark="true"] .bg-white { background-color: #1c312b; }
+[data-admin-dark="true"] .bg-white { background-color: var(--admin-carte); }
 [data-admin-dark="true"] .border-slate-300 { border-color: var(--admin-bordure); }
 [data-admin-dark="true"] .hover\:bg-slate-50:hover { background-color: var(--admin-entete-tableau); }
+
+.admin-font { font-family: "Figtree Variable", "Noto Kufi Arabic Variable", sans-serif; }

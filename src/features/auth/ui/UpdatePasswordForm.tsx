@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { signOut, updatePassword } from "@/lib/auth/client";
-import { AuthCard, Field, SubmitButton, linkClass, secondaryButtonClass } from "@/features/auth/ui/AuthUI";
+import { AuthCard, PasswordField, SubmitButton, linkClass, secondaryButtonClass } from "@/features/auth/ui/AuthUI";
+import { useI18n } from "@/lib/i18n";
 
 export default function UpdatePasswordForm() {
+  const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -73,24 +75,24 @@ export default function UpdatePasswordForm() {
 
   return (
     <AuthCard
-      title="Modifier le mot de passe"
-      subtitle="Définissez votre nouveau mot de passe."
+      title={t("authUpdatePassword")}
+      subtitle={t("authConfirmPassword")}
       success={success}
-      footer={<Link href="/auth/login" className={linkClass}>Retour à la connexion</Link>}
+      footer={<Link href="/auth/login" className={linkClass}>{t("authBackLogin")}</Link>}
     >
-      {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-lg bg-[#4a1d2b] p-3 text-sm text-[#ff9db0]">{t(error)}</p>}
       {!passwordUpdated ? (
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
-          <Field id="password" label="Nouveau mot de passe" type="password" autoComplete="new-password"
+          <PasswordField id="password" label={t("authNewPassword")} autoComplete="new-password"
             value={password} onChange={(event) => setPassword(event.target.value)}
             error={submitted ? passwordError : ""} />
-          <Field id="confirm" label="Confirmer le mot de passe" type="password" autoComplete="new-password"
+          <PasswordField id="confirm" label={t("authConfirmPassword")} autoComplete="new-password"
             value={confirm} onChange={(event) => setConfirm(event.target.value)}
             error={submitted ? confirmError : ""} />
-          <SubmitButton pending={busy} disabled={busy} loading="Modification…">Modifier le mot de passe</SubmitButton>
+          <SubmitButton pending={busy} disabled={busy} loading="…">{t("authUpdatePassword")}</SubmitButton>
         </form>
       ) : <button type="button" onClick={finishLogout} disabled={busy} className={secondaryButtonClass}>
-        {busy ? "Déconnexion…" : "Terminer la déconnexion"}
+        {busy ? t("chatLogoutLoading") : t("authFinishLogout")}
       </button>}
     </AuthCard>
   );

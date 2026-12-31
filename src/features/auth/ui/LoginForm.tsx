@@ -9,11 +9,14 @@ import {
   Field,
   GoogleButton,
   SubmitButton,
+  PasswordField,
   emailError,
   linkClass,
 } from "@/features/auth/ui/AuthUI";
+import { useI18n } from "@/lib/i18n";
 
 export default function LoginForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -72,22 +75,22 @@ export default function LoginForm() {
 
   return (
     <AuthCard
-      title="Connexion"
-      subtitle="Accédez à votre assistant universitaire."
+      title={t("authLoginTitle")}
+      subtitle={t("authLoginSubtitle")}
       success=""
-      footer={<>Pas encore de compte ? <Link href="/auth/register" className={linkClass}>Créer un compte</Link></>}
+      footer={<>{t("authNoAccount")} <Link href="/auth/register" className={linkClass}>{t("authCreateAccount")}</Link></>}
     >
-      {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">{error}</p>}
-      {needsVerification && <p className="mb-4 text-sm"><Link href="/auth/verify-email" className={linkClass}>Saisir ou renvoyer un code de vérification</Link></p>}
+      {error && <p role="alert" className="mb-4 rounded-lg bg-[#4a1d2b] p-3 text-sm text-[#ff9db0]">{t(error)}</p>}
+      {needsVerification && <p className="mb-4 text-sm"><Link href="/auth/verify-email" className={linkClass}>{t("verifyLink")}</Link></p>}
       <form noValidate onSubmit={handleSubmit} className="space-y-4">
-        <Field id="email" label="Adresse e-mail" type="email" autoComplete="email" value={email}
+        <Field id="email" label={t("authEmail")} type="email" autoComplete="email" value={email}
           onChange={(event) => setEmail(event.target.value)} error={submitted ? errors.email : ""} />
-        <Field id="password" label="Mot de passe" type="password" autoComplete="current-password" value={password}
+        <PasswordField id="password" label={t("authPassword")} autoComplete="current-password" value={password}
           onChange={(event) => setPassword(event.target.value)} error={submitted ? errors.password : ""} />
-        <p className="text-right text-sm">
-          <Link href="/auth/forgot-password" className={linkClass}>Mot de passe oublié ?</Link>
+        <p className="text-end text-sm">
+          <Link href="/auth/forgot-password" className={linkClass}>{t("authForgot")}</Link>
         </p>
-        <SubmitButton pending={busy === "form"} disabled={busy !== null} loading="Connexion…">Se connecter</SubmitButton>
+        <SubmitButton pending={busy === "form"} disabled={busy !== null} loading="…">{t("authSignIn")}</SubmitButton>
       </form>
       <GoogleButton pending={busy === "google"} disabled={busy !== null} onClick={handleGoogle} />
     </AuthCard>

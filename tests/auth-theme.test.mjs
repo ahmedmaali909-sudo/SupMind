@@ -203,47 +203,11 @@ test("server guards reject missing users and enforce database admin roles", asyn
   assert.equal((await helpers.requireServerAdmin()).role, "admin");
 });
 
-function themeHarness(saved, systemDark, storageUnavailable = false) {
-  const storage = new Map(saved ? [["supnum-theme", saved]] : []);
-  const classes = new Set();
-  const dependencies = { react: {
-    useEffect: (callback) => callback(),
-    useSyncExternalStore: (_subscribe, snapshot) => snapshot(),
-  } };
-  const globals = {
-    localStorage: {
-      getItem: (key) => { if (storageUnavailable) throw new Error("Unavailable"); return storage.get(key) ?? null; },
-      setItem: (key, value) => { if (storageUnavailable) throw new Error("Unavailable"); storage.set(key, value); },
-    },
-    window: { matchMedia: () => ({ matches: systemDark }) },
-    document: { documentElement: { classList: { toggle: (name, enabled) => enabled ? classes.add(name) : classes.delete(name) } } },
-  };
-  return { storage, classes, load: () => loadTypeScript("../src/features/chatbot/ui/theme.ts", dependencies, globals) };
-}
-
-test("manual theme overrides system preference, updates root class and survives reload", () => {
-  const browser = themeHarness("light", true);
-  const first = browser.load();
-  assert.equal(first.useTheme().isDark, false);
-  assert.equal(browser.classes.has("dark"), false);
-  first.useTheme().toggle();
-  assert.equal(first.useTheme().isDark, true);
-  assert.equal(browser.classes.has("dark"), true);
-  assert.equal(browser.storage.get("supnum-theme"), "dark");
-  const reloaded = browser.load();
-  assert.equal(reloaded.useTheme().isDark, true);
-  reloaded.useTheme().toggle();
-  assert.equal(reloaded.useTheme().isDark, false);
-  assert.equal(browser.storage.get("supnum-theme"), "light");
-});
-
-test("theme uses system default for missing or invalid storage and tolerates storage errors", () => {
-  for (const saved of [null, "invalid"]) {
-    assert.equal(themeHarness(saved, true).load().useTheme().isDark, true);
-    assert.equal(themeHarness(saved, false).load().useTheme().isDark, false);
-  }
-  const theme = themeHarness(null, true, true).load();
-  assert.equal(theme.useTheme().isDark, true);
-  assert.doesNotThrow(() => theme.useTheme().toggle());
-  assert.equal(theme.useTheme().isDark, false);
+test("permanent dark theme removes obsolete preference keys and has no media-query switch", () => {
+  const globals = readFileSync(new URL("../src/styles/globals.css", import.meta.url), "utf8");
+  assert.match(globals, /--sup-bg:\s*#0b0816/);
+  assert.doesNotMatch(globals, /prefers-color-scheme|html\.dark|@custom-variant dark/);
+  const i18n = readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "utf8");
+  assert.match(i18n, /supnum-theme/);
+  assert.match(i18n, /supmind-admin-theme/);
 });

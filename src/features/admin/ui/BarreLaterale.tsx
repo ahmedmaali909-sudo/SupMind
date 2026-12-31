@@ -1,8 +1,9 @@
 "use client";
 
-// Menu de gauche, vert foncé, 230px de large.
+// Menu de gauche permanent, violet, 230px de large.
 // Sur ordinateur : toujours visible. Sur téléphone : il glisse depuis la gauche quand on ouvre le menu.
 
+import Brand from "@/features/home/ui/Brand";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAdmin } from "./AdminContext";
@@ -11,20 +12,14 @@ import {
   IconeAccueil,
   IconeBatiment,
   IconeBouclier,
-  IconeChapeau,
   IconeDocument,
   IconeFermer,
   IconeUtilisateurs,
 } from "./Icones";
 import { couleurs } from "./theme";
+import { useI18n } from "@/lib/i18n";
 
 // Les 3 liens du menu.
-const liens = [
-  { href: "/admin", texte: "Tableau de bord", Icone: IconeAccueil },
-  { href: "/admin/documents", texte: "Gestion des documents", Icone: IconeDocument },
-  { href: "/admin/users", texte: "Utilisateurs", Icone: IconeUtilisateurs },
-];
-
 type Props = {
   ouverte: boolean; // Menu ouvert sur téléphone ?
   onFermer: () => void;
@@ -33,18 +28,24 @@ type Props = {
 export default function BarreLaterale({ ouverte, onFermer }: Props) {
   const cheminActuel = usePathname();
   const { profil } = useAdmin();
+  const { t } = useI18n();
+  const liens = [
+    { href: "/admin", texte: t("adminDashboard"), Icone: IconeAccueil },
+    { href: "/admin/documents", texte: t("adminDocuments"), Icone: IconeDocument },
+    { href: "/admin/users", texte: t("adminUsers"), Icone: IconeUtilisateurs },
+  ];
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-50 flex w-[230px] flex-col bg-linear-to-b from-(--admin-barre) to-(--admin-barre-bas) text-white transition-transform duration-200 md:sticky md:top-0 md:h-screen md:shrink-0 md:translate-x-0 ${
-        ouverte ? "translate-x-0" : "-translate-x-full"
+      className={`fixed inset-y-0 start-0 z-50 flex w-[230px] flex-col border-e border-[#32294f] bg-linear-to-b from-(--admin-barre) to-(--admin-barre-bas) text-white transition-transform duration-200 md:sticky md:top-0 md:h-screen md:shrink-0 md:translate-x-0 ${
+        ouverte ? "translate-x-0" : "max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"
       }`}
     >
       {/* Bouton pour fermer le menu (téléphone seulement) */}
       <button
         type="button"
         onClick={onFermer}
-        aria-label="Fermer le menu"
+        aria-label={t("adminCloseMenu")}
         className="absolute top-3 right-3 rounded-lg p-1.5 text-white/80 hover:bg-white/10 md:hidden"
       >
         <IconeFermer className="h-5 w-5" />
@@ -52,13 +53,12 @@ export default function BarreLaterale({ ouverte, onFermer }: Props) {
 
       {/* Logo */}
       <div className="mx-4 flex flex-col items-center border-b border-white/15 pt-5 pb-4 text-center">
-        <IconeChapeau className="h-11 w-11 text-(--admin-logo)" />
-        <p className="text-[20px] leading-tight font-bold">SupNum</p>
-        <p className="text-[14px] leading-tight text-white/80">Assistant IA</p>
+        <Brand />
+        <p className="text-[14px] leading-tight text-white/80">{t("footerAssistant")}</p>
       </div>
 
       {/* Liens */}
-      <nav aria-label="Menu de l'administration" className="mt-4">
+      <nav aria-label={t("adminMenu")} className="mt-4">
         <ul className="space-y-1 px-2.5">
           {liens.map(({ href, texte, Icone }) => {
             // /admin doit être exact ; les autres pages peuvent avoir des sous-adresses.
@@ -92,16 +92,16 @@ export default function BarreLaterale({ ouverte, onFermer }: Props) {
         <div className="leading-tight">
           <p className="flex items-center gap-1.5 text-[12px] text-white/85">
             <span className="h-2 w-2 rounded-full bg-(--admin-logo)" />
-            Connecté
+            {t("adminConnected")}
           </p>
-          <p className="text-[13px] font-semibold">{profil ? libellesRole[profil.role] : "…"}</p>
+          <p className="text-[13px] font-semibold">{profil ? t(libellesRole[profil.role]) : "…"}</p>
         </div>
       </div>
 
       {/* Pied du menu */}
       <p className="mt-auto flex items-center gap-2 px-5 py-4 text-[12px] text-white/60">
         <IconeBatiment className="h-4 w-4" />
-        SupNum • Nouakchott
+        SupMind AI
       </p>
     </aside>
   );

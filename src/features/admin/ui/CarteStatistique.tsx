@@ -1,3 +1,5 @@
+
+import { useI18n } from "@/lib/i18n";
 // Carte compacte d'un chiffre clé (environ 90px de haut) :
 // icône ronde colorée, grand nombre + tendance sur la même ligne, libellé dessous,
 // et une petite vague décorative dans le coin, comme sur la maquette.
@@ -15,8 +17,9 @@ type Props = {
 };
 
 export default function CarteStatistique({ libelle, indicateur, Icone, couleur, couleurClaire }: Props) {
+  const { t } = useI18n();
   return (
-    <div className="relative flex min-h-[88px] items-center gap-2 overflow-hidden rounded-2xl border border-(--admin-bordure) bg-white px-3 py-3 shadow-[0_1px_2px_rgba(20,48,43,0.04),0_4px_14px_rgba(20,48,43,0.05)] min-[1100px]:gap-2.5">
+    <div className="relative flex min-h-[88px] items-center gap-2 overflow-hidden rounded-2xl border border-(--admin-bordure) bg-(--admin-carte) px-3 py-3 text-(--admin-texte) shadow-[0_4px_14px_rgba(30,20,80,0.08)] min-[1100px]:gap-2.5">
       {/* Vague décorative en bas à droite */}
       <svg viewBox="0 0 120 40" className="absolute right-0 bottom-0 h-8 w-28" aria-hidden="true">
         <path d="M0 40C30 40 40 14 72 16S108 6 120 0V40z" fill={couleurClaire} opacity="0.7" />
@@ -47,7 +50,7 @@ export default function CarteStatistique({ libelle, indicateur, Icone, couleur, 
         </div>
       ) : (
         // Pendant le chargement : des blocs gris qui clignotent doucement
-        <div className="flex-1 animate-pulse space-y-2" aria-label="Chargement">
+        <div className="flex-1 animate-pulse space-y-2" aria-label={t("Chargement")}>
           <div className="h-6 w-14 rounded bg-slate-200" />
           <div className="h-3 w-24 rounded bg-slate-200" />
         </div>
