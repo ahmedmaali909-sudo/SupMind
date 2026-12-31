@@ -95,7 +95,10 @@ function apiHarness(failure) {
     "./retrieval": { retrieveForAuthenticatedUser: async () => { if (failure === "embedding" || failure === "retrieval") throw new ChatError(503, failure === "embedding" ? "EMBEDDING_UNAVAILABLE" : "RETRIEVAL_UNAVAILABLE", "searchUnavailable"); return [hit]; } },
     "./limits": { reserveChatRequest: async () => { if (failure === "rate") throw new ChatError(429, "RATE_LIMITED", "rate", 60); return async () => {}; } },
   };
-  if (failure === "timeout") deps["./config"] = { chatConfig: () => ({ budgetMs: 30, maxOutputTokens: 1600 }) };
+  if (failure === "timeout") {
+    const defaults = chatModules()("src/server/chat/config.ts").chatConfig();
+    deps["./config"] = { chatConfig: () => ({ ...defaults, budgetMs: 30 }) };
+  }
   const load = chatModules(deps, { APP_ORIGIN: "https://app.example.test", NODE_ENV: "development" });
   const { ChatError } = load("src/server/chat/errors.ts"), post = load("src/server/chat/api.ts").postChat;
   return { events, get llmCalls() { return llmCalls; }, post: () => post(new Request("https://app.example.test/api/chat", { method: "POST", headers: { Origin: "https://app.example.test", "Content-Type": "application/json" }, body: JSON.stringify({ message: "Quelle est la mission de l'institut ?", requestId: randomUUID(), conversationId: randomUUID() }) })) };

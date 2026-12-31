@@ -14,9 +14,12 @@ import { answerQuestion } from "./rag";
 import { exactKeys, record } from "./json";
 import type { ChatLanguage } from "./types";
 import { ChatDiagnostics } from "./diagnostics";
+import { redactPersonalInfo } from "./scope";
 import { scopeCache } from "./scope-cache";
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+// Same process lifetime as the scope cache. Only authenticated, verified turns supply context.
+const topics = new Map<string, { text: string; expires: number }>();
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", Vary: "Cookie" };
 export async function postChat(request: Request, onAccepted?: (actor: string, id: string) => void, policyForRequest?: () => Promise<ChatPolicy>): Promise<Response> {
   let language: ChatLanguage = headerLanguage(request.headers.get("accept-language"));
@@ -55,9 +58,18 @@ export async function postChat(request: Request, onAccepted?: (actor: string, id
     signal.throwIfAborted();
     onAccepted?.(claims.sub, requestId);
     const generate = createGenerator(language, signal, config.maxOutputTokens, { diagnostics: trace });
-    const response = await answerQuestion(input.message, language, generate, retrieveForAuthenticatedUser, signal, { diagnostics: trace,
+    const topicKey = claims.sub + "/" + input.conversationId;
+    const previous = topics.get(topicKey);
+    const previousTopic = previous && previous.expires > Date.now() ? previous.text : undefined;
+    const response = await answerQuestion(input.message, language, generate, retrieveForAuthenticatedUser, signal, { diagnostics: trace, previousTopic,
       scopeCache: { read: text => scopeCache.read(claims.sub, language, text), write: (text, decision) => scopeCache.write(claims.sub, language, text, decision) } });
     signal.throwIfAborted();
+    topics.delete(topicKey);
+    if (response.grounded) {
+      if (topics.size >= 1000) topics.delete(topics.keys().next().value!);
+      const text = redactPersonalInfo(response.answer).slice(0, 600);
+      topics.set(topicKey, { text, expires: Date.now() + 15 * 60_000 });
+    }
     trace.finish(200, response.responseType);
     return Response.json(response, { headers: responseHeaders });
   } catch (error) {

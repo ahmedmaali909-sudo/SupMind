@@ -8,7 +8,7 @@ export function searchTerms(text: string): string[] {
     .match(/[\p{L}\p{N}]{2,}/gu) ?? [];
 }
 export function rankChunks(rows: RetrievedChunk[], question: string, count: number): RetrievedChunk[] {
-  const query = [...new Set(searchTerms(question))], texts = rows.map(row => searchTerms(row.content));
+  const query = [...new Set(searchTerms(question))], texts = rows.map(row => searchTerms(row.document_title + " " + row.content));
   const frequencies = new Map(query.map(term => [term, texts.filter(text => text.includes(term)).length]));
   const lexical = texts.map((text, index) => ({ index, score: query.reduce((sum, term) => {
     const frequency = text.filter(token => token === term).length;

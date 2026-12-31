@@ -10,7 +10,7 @@ function harness(options = {}) {
     "@/lib/supabase/server": { createClient: async () => ({ rpc: async () => ({ data: { outcome: "accepted" }, error: null }) }) },
     "@supabase/supabase-js": { createClient: () => assert.fail("Admin privileged helper must not run") },
     "./retrieval": { retrieveForAuthenticatedUser: async () => { retrievals++; return options.noEvidence ? [] : [hit]; } },
-    "../ai/providers/generate": { createGenerator: () => async (task, data) => { calls++; return task === "classify" ? { category: "institutional", question: data.question } : task === "answer" ? claims : verdict; } },
+    "../ai/providers/generate": { createGenerator: () => async (task, data) => { options.onTask?.(task, data); calls++; return task === "classify" ? { category: "institutional", question: data.question } : task === "answer" ? claims : verdict; } },
   }, { APP_ORIGIN: "https://app.example.test" });
   return { request, post: load("src/server/chat/api.ts").postChat, get calls() { return calls; }, get retrievals() { return retrievals; } };
 }
@@ -76,4 +76,16 @@ test("configured chat policy blocks submissions before AI calls and enforces the
   }
   assert.equal((await h.post(h.request(),undefined,async()=>policy)).status,200);
   assert.equal((await h.post(h.request(),undefined,async()=>policy)).status,429);
+});
+
+
+test("the HTTP entry point passes the last grounded topic only within its conversation", async () => {
+  const seen = [];
+  const h = harness({ onTask: (task, data) => { if (task === "answer") seen.push(data.previousTopic); } });
+  const conversationId = randomUUID();
+  for (const [message, id] of [["master ?", conversationId], ["Quelles sont leurs conditions d’admission ?", conversationId],
+    ["Quelles sont leurs conditions d’admission ?", randomUUID()]]) {
+    assert.equal((await h.post(h.request({ message, conversationId: id }))).status, 200);
+  }
+  assert.deepEqual(seen, [undefined, claims.claims[0].text + " [1]", undefined]);
 });

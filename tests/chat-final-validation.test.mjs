@@ -71,3 +71,51 @@ test("a slow invalid response cannot spend the remaining budget on repair before
   await generate("answer", {}, { validate: value => { if (!value.ok) throw new ModelOutputError("AI_SCHEMA_INVALID"); } });
   assert.equal(called.length, 2); assert.ok(called[1].includes("gemini"));
 });
+
+test("reported multilingual turns use one French search, preserve language and resolve the prior grounded topic", async () => {
+  const { detectLanguage } = load("src/server/chat/language.ts");
+  const cases = [
+    ["What is SupNum?", "en", /présentation/],
+    ["tolk on supnum", "en", /présentation/],
+    ["master ?", "fr", /master/],
+    ["ما هي شروط القبول فيهما؟", "ar", /programmes Alpha et Beta/],
+    ["Comment valider mon stage de L2 ?", "fr", /deuxième année/],
+    ["متى الامتحانات القادمة؟", "ar", /calendrier/],
+  ];
+  for (const [message, language, expectedQuery] of cases) {
+    const queries = [], previousTopic = "Les deux programmes Alpha et Beta";
+    const result = await answerQuestion(message, detectLanguage(message), async (task, data) => {
+      assert.equal(task, "answer");
+      assert.equal(data.question, message);
+      assert.equal(data.expectedLanguage, language);
+      assert.equal(data.previousTopic, message.includes("فيهما") ? previousTopic : undefined);
+      if (message.includes("القادمة")) assert.match(data.referenceDate, /^\d{4}-\d{2}-\d{2}$/);
+      return { type: "insufficient_evidence", claims: [], missingParts: [] };
+    }, async query => { queries.push(query); return [hit]; }, signal(), { previousTopic });
+    assert.equal(result.grounded, false);
+    assert.equal(queries.length, 1);
+    assert.match(queries[0], expectedQuery);
+  }
+});
+
+test("singleton JSON containers preserve citation checks and reject invented numeric facts", () => {
+  const evidence = selectEvidence([hit], 0.75, 1600);
+  const check = (text, reference) => validateClaims({ type: "answer", claims: { text, evidence: reference } }, evidence, 1600);
+  assert.equal(check("SupNum forme des talents.", 1)[0].evidence[0].source, 1);
+  assert.throws(() => check("SupNum forme des talents.", 2), error => error.diagnosticCode === "CITATION_SOURCE_UNKNOWN");
+  assert.throws(() => check("SupNum forme 197 talents.", { source: 1 }), error => error.diagnosticCode === "UNSUPPORTED_NUMBER");
+  assert.throws(() => check("SupNum forme des talents.", []), error => error.diagnosticCode === "CLAIM_SHAPE_INVALID");
+});
+
+test("calendar grids with interleaved months are identified for generation and verification", async () => {
+  const grid = { ...hit, content: "Calendrier académique\nOCTOBRE NOVEMBRE DECEMBRE\nven 2 dim 1 mar 1\nExamen final" };
+  const seen = [];
+  await answerQuestion("When are the next exams?", "en", async (task, data) => {
+    seen.push(task);
+    assert.deepEqual(Array.from(data.ambiguousCalendarSources), [1]);
+    assert.match(data.referenceDate, /^\d{4}-\d{2}-\d{2}$/);
+    if (task === "answer") return { type: "answer", claims: [{ text: "The calendar lists a final exam.", evidence: [{ source: 1 }] }] };
+    return { ...verdict, answersQuestion: false };
+  }, async () => [grid], signal()).then(result => assert.equal(result.grounded, false));
+  assert.deepEqual(seen, ["answer", "verify"]);
+});

@@ -2,6 +2,7 @@ import "server-only";
 import { configuredProviders, providerConfigurationReport, providerTimeoutMs, type ProviderName } from "./config";
 import { ProviderFailure, requestGeneration } from "./transport";
 import { embeddingServiceConfiguration } from "../query-embedding";
+import { ModelOutputError } from "../../chat/errors";
 import { record } from "../../chat/json";
 import { taskSchema } from "./schemas";
 import { taskPrompt, type GenerationTask } from "../../chat/prompt";
@@ -21,9 +22,20 @@ export async function providerHealth(options: { real?: boolean; provider?: Provi
       await response.body?.cancel();
     } catch { e5 = { configuration: "VALID", availability: "UNREACHABLE" }; }
   } catch { e5 = { configuration: "INCOMPLETE_OR_INVALID", availability: "NOT_TESTED" }; }
-  const inference: { provider: string; result: string; httpStatus?: number; durationMs: number; providerCode?: string; strictSchema?: boolean }[] = [];
+  const inference: { provider: string; result: string; httpStatus?: number; durationMs: number; providerCode?: string; strictSchema?: boolean; quota?: Record<string, number> }[] = [];
   if (options.real) for (const provider of configuredProviders().filter(item => !options.provider || item.name === options.provider)) {
     const started = Date.now();
+    const quota: Record<string, number> = {};
+    let httpStatus: number | undefined;
+    const probe: typeof fetch = async (url, init) => {
+      const response = await fetcher(url, init);
+      httpStatus = response.status;
+      for (const key of ["x-ratelimit-remaining-requests", "x-ratelimit-remaining-tokens"]) {
+        const value = response.headers.get(key);
+        if (value && /^\d{1,15}$/.test(value)) quota[key] = Number(value);
+      }
+      return response;
+    };
     try {
       const task = options.task ?? "answer";
       const text = "Le document technique de test présente cinq services : inscription, bibliothèque, scolarité, stages et recherche.";
@@ -34,7 +46,7 @@ export async function providerHealth(options: { real?: boolean; provider?: Provi
       const value = record(await requestGeneration(provider,
         options.structured ? taskPrompt(task, "fr") : 'You are SupMind. This is a technical health check, not an academic answer. Return only JSON {"ok":true}.',
         options.structured ? data : { check: "connectivity" }, options.structured ? 1800 : 384,
-        AbortSignal.timeout(provider.timeoutMs ?? providerTimeoutMs(provider.name)), fetcher, options.structured ? taskSchema(task, data) : undefined));
+        AbortSignal.timeout(provider.timeoutMs ?? providerTimeoutMs(provider.name)), probe, options.structured ? taskSchema(task, data) : undefined));
       if (options.structured) {
         if (task === "verify") { if (!validateVerification(value, 5)) throw Error("INVALID_OUTPUT"); }
         else if (task === "classify") {
@@ -44,9 +56,10 @@ export async function providerHealth(options: { real?: boolean; provider?: Provi
           if (typeof parsed === "string") throw Error("INVALID_OUTPUT"); validateEnumeration(parsed, 5);
         }
       }
-      inference.push({ provider: provider.name, result: options.structured || value.ok === true ? "INFERENCE_SUCCEEDED" : "INVALID_OUTPUT", httpStatus: 200, durationMs: Date.now() - started,
+      inference.push({ provider: provider.name, result: options.structured || value.ok === true ? "INFERENCE_SUCCEEDED" : "INVALID_OUTPUT", httpStatus: 200, quota, durationMs: Date.now() - started,
         strictSchema: !!options.structured && provider.name === "groq" && /^openai\/gpt-oss-(20|120)b$/.test(provider.model) });
-    } catch (error) { inference.push({ provider: provider.name, result: error instanceof ProviderFailure ? error.diagnosticCode : "NETWORK_OR_INVALID_OUTPUT", durationMs: Date.now() - started,
+    } catch (error) { inference.push({ provider: provider.name, httpStatus, quota, result: error instanceof ProviderFailure || error instanceof ModelOutputError ? error.diagnosticCode
+      : error instanceof Error && error.name === "TimeoutError" ? "PROVIDER_TIMEOUT" : httpStatus === 200 ? "INVALID_OUTPUT" : "PROVIDER_NETWORK_ERROR", durationMs: Date.now() - started,
       ...(error instanceof ProviderFailure ? { httpStatus: error.status, providerCode: error.providerCode } : {}) }); }
   }
   return { mode: options.real ? options.structured ? "EXPLICIT_STRUCTURED_INFERENCE" : "EXPLICIT_REAL_INFERENCE" : "CONFIGURATION_ONLY", providers, e5, inference,

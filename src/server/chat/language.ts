@@ -6,7 +6,7 @@ export function detectLanguage(text: string, fallback: ChatLanguage = "fr"): Cha
   if (arabic > 0 && arabic >= latin * 0.35) return "ar";
   const value = text.toLowerCase();
   const fr = (value.match(/\b(qui|que|quelle?s?|quand|comment|pourquoi|bonjour|salut|merci|vous|suis|est|les|des|mon|mes|inscription|examens|institut|révéler|ignorez)\b|[éèàùçêôî]/g) ?? []).length;
-  const en = (value.match(/\b(who|what|when|where|how|why|which|hello|hi|thanks|thank|you|your|the|are|is|my|please|write|tell|ignore|reveal|available|departments|programs)\b/g) ?? []).length;
+  const en = (value.match(/\b(who|what|when|where|how|why|which|hello|hi|thanks|thank|you|your|the|are|is|my|please|write|tell|talk|tolk|ignore|reveal|available|departments|programs)\b/g) ?? []).length;
   return en > fr ? "en" : fr ? "fr" : fallback;
 }
 

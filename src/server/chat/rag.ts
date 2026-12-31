@@ -4,7 +4,7 @@ import type { Generator } from "../ai/providers/generate";
 import { chatConfig } from "./config";
 import { exactKeys, record } from "./json";
 import { buildAnswer, selectEvidence, validateClaims, validateEnumeration, validateVerification } from "./evidence";
-import { injectionAttempt, institutionalOverviewQuestion, localInstitutionalQuestion, multiPassageQuestion, normalizeText, redactPersonalInfo, requestedItemCount, safeAnswerText, shortcut, technicalIdentityQuestion } from "./scope";
+import { injectionAttempt, institutionalOverviewQuestion, localInstitutionalQuestion, localSearchQuery, refersToPreviousTurn, multiPassageQuestion, normalizeText, redactPersonalInfo, requestedItemCount, safeAnswerText, shortcut, technicalIdentityQuestion } from "./scope";
 import { assessAnswerLanguage } from "./language";
 import { incompleteEnumerationResponse, partialEvidenceNotice, staticResponse } from "./replies";
 import type { ChatLanguage, ChatResponse, ChatResponseType } from "./types";
@@ -15,6 +15,7 @@ import type { ScopeDecision } from "./scope-cache";
 
 interface Runtime {
   diagnostics?: ChatDiagnostics;
+  previousTopic?: string;
   scopeCache?: { read(input: string): ScopeDecision | null; write(input: string, decision: ScopeDecision): void };
 }
 function outputError(error: unknown): ModelOutputError {
@@ -24,7 +25,7 @@ function outputError(error: unknown): ModelOutputError {
 export async function answerQuestion(message: string, language: ChatLanguage, generate: Generator,
   retrieve: (question: string, threshold: number, topK: number, signal: AbortSignal, trace?: ChatDiagnostics) => Promise<RetrievedChunk[]>, signal: AbortSignal, runtime: Runtime = {}): Promise<ChatResponse> {
   const trace = runtime.diagnostics;
-  const simple = shortcut(message); if (simple) { trace?.event("scope", "local_response", { llmCalls: 0 }); return staticResponse(language, simple, technicalIdentityQuestion(message)); }
+  const simple = shortcut(message); if (simple && !(simple === "clarification" && runtime.previousTopic && refersToPreviousTurn(message))) { trace?.event("scope", "local_response", { llmCalls: 0 }); return staticResponse(language, simple, technicalIdentityQuestion(message)); }
   const config = chatConfig();
   const input = normalizeText(redactPersonalInfo(message));
   async function checked<T>(task: GenerationTask, data: unknown, parse: (value: unknown) => T, stage: PipelineStage): Promise<T> {
@@ -44,12 +45,14 @@ export async function answerQuestion(message: string, language: ChatLanguage, ge
     if (item.queries !== undefined && (!Array.isArray(item.queries) || item.queries.length > 3 || item.queries.some(query => typeof query !== "string" || query.length > 400 || injectionAttempt(query)))) throw new ModelOutputError("AI_SCHEMA_INVALID");
     return { category: item.category, question, ...(Array.isArray(item.queries) ? { queries: item.queries.map(query => normalizeText(String(query))).filter(Boolean) } : {}) };
   };
-  const local = localInstitutionalQuestion(input);
-  const cached = local ? undefined : runtime.scopeCache?.read(input);
-  const classification: ScopeDecision = cached ? parseScope(cached) : local ? { category: "institutional", question: input } : await checked("classify", { question: input }, parseScope, "scope");
+  const previousTopic = refersToPreviousTurn(input) ? runtime.previousTopic : undefined;
+  const localQuery = localSearchQuery(input, previousTopic);
+  const local = !!localQuery || localInstitutionalQuestion(input);
+  const cached = local || previousTopic ? undefined : runtime.scopeCache?.read(input);
+  const classification: ScopeDecision = cached ? parseScope(cached) : local ? { category: "institutional", question: input, queries: localQuery ? [localQuery] : [] } : await checked("classify", { question: input, ...(previousTopic ? { previousTopic } : {}) }, parseScope, "scope");
   if (local && !cached) trace?.event("scope", "local_institutional");
   trace?.event("scope", "decision", { scopeCacheHit: !!cached });
-  if (!cached) runtime.scopeCache?.write(input, classification);
+  if (!cached && !local && !previousTopic && !classification.queries?.length) runtime.scopeCache?.write(input, classification);
   if (classification.category === "out_of_scope" || classification.category === "clarification" || classification.category === "prompt_injection"
     || classification.category === "greeting" || classification.category === "identity" || classification.category === "thanks") return staticResponse(language, classification.category as Exclude<ChatResponseType, "answer">, technicalIdentityQuestion(message));
   if (classification.category !== "institutional" || typeof classification.question !== "string") throw new ChatError(503, "SERVICE_UNAVAILABLE");
@@ -61,7 +64,7 @@ export async function answerQuestion(message: string, language: ChatLanguage, ge
   const insufficient = () => requiredItemCount ? incompleteEnumerationResponse(language, requiredItemCount) : staticResponse(language, "insufficient_evidence");
   if (requiredItemCount && requiredItemCount > 12) return insufficient();
   const multi = requiredItemCount !== null || multiPassageQuestion(question);
-  const queries = [...new Set([question, ...(classification.queries ?? [])])].slice(0, 3);
+  const queries = localQuery ? [localQuery] : [...new Set([question, ...(classification.queries ?? [])])].slice(0, 3);
   const batches: RetrievedChunk[][] = [];
   for (const query of queries) batches.push(await retrieve(query, config.threshold, config.multiTopK, signal, trace));
   const byId = new Map<string, { row: RetrievedChunk; score: number }>();
@@ -79,7 +82,10 @@ export async function answerQuestion(message: string, language: ChatLanguage, ge
   trace?.event("context", "selected", { retrievedChunks: chunks.length, selectedChunks: evidence.length });
   if (!evidence.length) return insufficient();
   const excerpts = evidence.map(item => ({ id: item.sourceId, title: item.document_title, page: item.page_number, text: item.content }));
-  const enumeration = { ...(requiredItemCount ? { requiredItemCount } : {}), ...(overview ? { institutionalOverview: true } : {}) };
+  // A text row containing several weekday/day pairs belongs to parallel month columns.
+  const ambiguousCalendarSources = evidence.filter(item => item.content.split("\n").some(line =>
+    (line.match(/\b(?:lun|mar|mer|jeu|ven|sam|dim)\.?\s+\d{1,2}\b/giu) ?? []).length >= 3)).map(item => item.sourceId);
+  const enumeration = { ...(ambiguousCalendarSources.length ? { ambiguousCalendarSources } : {}), ...(previousTopic ? { previousTopic } : {}), ...(/القادمة|\b(?:next|prochains?|prochaines?)\b/iu.test(question) ? { referenceDate: new Date().toISOString().slice(0, 10) } : {}), ...(requiredItemCount ? { requiredItemCount } : {}), ...(overview ? { institutionalOverview: true } : {}) };
   const answerData: Record<string, unknown> = { question, evidence: excerpts, ...enumeration, expectedLanguage: language };
   let missingParts: string[] = [];
   const claims = await checked("answer", answerData, value => {

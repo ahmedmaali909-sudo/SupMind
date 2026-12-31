@@ -10,7 +10,22 @@ export function multiPassageQuestion(text: string) {
 }
 export function institutionalOverviewQuestion(text: string): boolean {
   const value = normalizeText(text).replace(/[\u064b-\u065f\u0670]/g, "");
-  return /^(?:(?:présente[- ]moi|présentez[- ]moi|présente|présentez)\s+(?:supnum|l['’]institut)|(?:what can you tell me about|tell me about|introduce)\s+(?:supnum|the institute)|(?:ما الذي تعرفه عن|ماذا تعرف عن|عرفني بمعهد|قدم لي)\s+(?:supnum|المعهد))[.!?؟\s]*$/iu.test(value);
+  return /^(?:(?:parle[- ]moi de|parlez[- ]moi de|présente[- ]moi|présentez[- ]moi|présente|présentez)\s+(?:supnum|l['’]institut)|(?:what is|what can you tell me about|tell me about|t[ao]lk (?:on|about)|introduce)\s+(?:supnum|the institute)|(?:ما هو|ما الذي تعرفه عن|ماذا تعرف عن|عرفني بمعهد|قدم لي)\s+(?:supnum|المعهد))[.!?؟\s]*$/iu.test(value);
+}
+export function localSearchQuery(text: string, previousTopic?: string): string | undefined {
+  const value = normalizeText(text).toLowerCase().replace(/[?!.؟]+$/u, "").trim();
+  if (previousTopic && /^(?:ما هي شروط القبول فيهما|what are their admission requirements|quelles sont leurs conditions d['’]admission)$/u.test(value)) {
+    return "conditions admission critères de recrutement sur dossier " + previousTopic.slice(0, 220);
+  }
+  if (institutionalOverviewQuestion(text)) return "SupNum présentation institutionnelle établissement mission";
+  if (/^(?:les |the )?masters?(?: programmes?| programs?)?$|^(?:الماستر|الماجستير)$/u.test(value)) return "formations programmes de master";
+  if (/^(?:comment (?:valider|effectuer) (?:mon|le) stage|how (?:do i|to) validate my internship)(?: (?:de |en |in )?(?:l[123]|licence))?$/u.test(value)) return "stage stages stagiaires modalités de validation " + (/\bl2\b/u.test(value) ? "L2 deuxième année" : value);
+  if (/^(?:متى (?:تبدأ )?الامتحانات القادمة|when are the next exams|quand (?:ont lieu|sont) les prochains examens)$/u.test(value)) return "calendrier académique dates prochains examens";
+  return undefined;
+}
+
+export function refersToPreviousTurn(text: string) {
+  return /^(?:et pour|and (?:for|what about)|ماذا عن|وماذا عن|explique|explain|وضح)(?:\s|[?؟!.]|$)|\b(?:both|them|those|their|its|ces deux|les deux|leur|leurs|celui-ci|celles-ci)\b|(?:فيهما|لهما|شروطهما|فيها|فيه)(?=[\s؟?.!]|$)/iu.test(text);
 }
 const itemCounts: Record<string, number> = {
   un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12,

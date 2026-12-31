@@ -14,13 +14,15 @@ const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 // son estimation de tokens en octets ; aucun tokenizer fournisseur n'est simulé.
 export function selectEvidence(chunks: RetrievedChunk[], threshold: number, byteBudget: number, options: { balanced?: boolean; maxSources?: number; preserveLists?: boolean; question?: string } = {}): Evidence[] {
   const selected: Evidence[] = [], seen = new Set<string>(); let used = 2; // Crochets JSON du tableau.
-  const candidates = [...chunks].sort((a, b) => (b.ranking_score ?? b.similarity_score) - (a.ranking_score ?? a.similarity_score)).filter((chunk, index, all) =>
-    typeof chunk.content === "string" && !all.slice(0, index).some(other => typeof other.content === "string" && normalizeText(other.content).includes(normalizeText(chunk.content)))).slice(0, options.maxSources ?? 12);
+  const eligible = chunks.filter(chunk => UUID.test(chunk.chunk_id) && UUID.test(chunk.document_id)
+    && typeof chunk.content === "string" && chunk.content.trim().length >= 20 && !injectionAttempt(chunk.content)
+    && typeof chunk.document_title === "string" && chunk.document_title.length <= 300 && safeAnswerText(chunk.document_title)
+    && Number.isInteger(chunk.page_number) && chunk.page_number >= 1 && Number.isFinite(chunk.similarity_score)
+    && chunk.similarity_score >= threshold && chunk.similarity_score <= 1);
+  const candidates = eligible.sort((a, b) => (b.ranking_score ?? b.similarity_score) - (a.ranking_score ?? a.similarity_score))
+    .filter((chunk, index, all) => !all.slice(0, index).some(other => normalizeText(other.content).includes(normalizeText(chunk.content))))
+    .slice(0, options.maxSources ?? 12);
   for (const [index, chunk] of candidates.entries()) {
-    if (!UUID.test(chunk.chunk_id) || !UUID.test(chunk.document_id) || typeof chunk.content !== "string"
-      || typeof chunk.document_title !== "string" || chunk.document_title.length > 300 || !safeAnswerText(chunk.document_title)
-      || !Number.isInteger(chunk.page_number) || chunk.page_number < 1 || !Number.isFinite(chunk.similarity_score)
-      || chunk.similarity_score < threshold || chunk.similarity_score > 1 || injectionAttempt(chunk.content)) continue;
     // Les retours de ligne et tabulations sont de l'information structurelle
     // pour les tableaux : ne pas aplatir des colonnes avant la génération.
     const content = chunk.content.normalize("NFKC").replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
@@ -46,7 +48,7 @@ export function selectEvidence(chunks: RetrievedChunk[], threshold: number, byte
         remaining = Math.max(remaining, Math.min(available - reserve, Math.floor(byteBudget / 5)));
       }
     }
-    if (remaining < 80) break;
+    if (remaining < 80) continue;
     let clipped = content;
     if (options.question && cost(content) > remaining) {
       const terms = [...new Set(searchTerms(options.question))], starts = new Set([0]);
@@ -163,15 +165,18 @@ export function validateClaims(value: unknown, evidence: Evidence[], maxChars: n
   const object = record(value);
   if (Object.keys(object).some(key => !["type", "claims", "missingParts"].includes(key))) outputFailure("AI_SCHEMA_ANSWER_KEYS");
   if (["insufficient_evidence", "clarification"].includes(String(object.type)) && Array.isArray(object.claims) && object.claims.length === 0) return object.type as "insufficient_evidence" | "clarification";
-  if (object.type !== "answer" || !Array.isArray(object.claims) || object.claims.length < 1 || object.claims.length > 12) outputFailure("CLAIM_COUNT_INVALID");
+  // Restore singleton containers before the same key, source and grounding checks.
+  const claimList = object.claims && typeof object.claims === "object" && !Array.isArray(object.claims) ? [object.claims] : object.claims;
+  if (object.type !== "answer" || !Array.isArray(claimList) || claimList.length < 1 || claimList.length > 12) outputFailure("CLAIM_COUNT_INVALID");
   let length = 0;
-  const claims = object.claims.map(value => record(value));
+  const claims = claimList.map(value => record(value));
   let nextOrdinal = 1;
   return claims.map(claim => {
     if (Object.keys(claim).some(key => !["text", "evidence"].includes(key))) outputFailure("AI_SCHEMA_CLAIM_KEYS");
     if (typeof claim.text !== "string" || !safeAnswerText(claim.text)) outputFailure("CLAIM_SHAPE_INVALID");
-    if (!Array.isArray(claim.evidence) || claim.evidence.length < 1 || claim.evidence.length > 3) outputFailure("CLAIM_SHAPE_INVALID");
-    const items = claim.evidence.map(value => { const item = record(value); if (Object.keys(item).some(key => !["source", "quote"].includes(key))) outputFailure("AI_SCHEMA_REFERENCE_KEYS"); return item; });
+    const refs = Array.isArray(claim.evidence) ? claim.evidence : [claim.evidence];
+    if (!claim.evidence || refs.length < 1 || refs.length > 3) outputFailure("CLAIM_SHAPE_INVALID");
+    const items = refs.map(value => { const item = record(Number.isInteger(value) ? { source: value } : value); if (Object.keys(item).some(key => !["source", "quote"].includes(key))) outputFailure("AI_SCHEMA_REFERENCE_KEYS"); return item; });
     let text = normalizeText(claim.text);
     const ordinal = /^(?:[-+*] )?(\*\*)?(?:\((\d{1,2})\)|(\d{1,2})[.)])(\*\*)?\s+/u.exec(normalizeDigits(text));
     if (ordinal && Number(ordinal[2] ?? ordinal[3]) === nextOrdinal) {
@@ -193,7 +198,7 @@ export function validateClaims(value: unknown, evidence: Evidence[], maxChars: n
       const source = evidence.find(row => row.sourceId === item.source);
       if (!source || (Object.hasOwn(item, "quote") && typeof item.quote !== "string")) outputFailure("CITATION_SOURCE_UNKNOWN");
       const content = citationText(source.originalContent ?? source.content);
-      const quote = typeof item.quote === "string" ? citationText(item.quote) : extractQuote(content, text);
+      const quote = typeof item.quote === "string" ? citationText(item.quote) : extractQuote(citationText(source.content), text);
       if (quote.length < 20 || quote.length > 700) outputFailure("CITATION_QUOTE_LENGTH");
       if (!content.includes(quote)) outputFailure("CITATION_NOT_LITERAL");
       if (!safeAnswerText(quote)) outputFailure("CITATION_UNSAFE");

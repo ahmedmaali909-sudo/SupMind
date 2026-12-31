@@ -21,7 +21,7 @@ function reconstructLines(items: StructuredTextItem[]) {
     for (let index = 0; index < ordered.length; index++) {
       const item = ordered[index], previous = ordered[index - 1];
       const gap = previous ? Math.max(0, rtl ? previous.x - (item.x + item.width) : item.x - (previous.x + previous.width)) : 0;
-      const separator = index === 0 || /\s$/.test(text) || /^\s/.test(item.str) ? "" : gap > row.height * 1.8 ? "\t" : " ";
+      const separator = index === 0 ? "" : gap > row.height * 1.8 ? "\t" : /\s$/.test(text) || /^\s/.test(item.str) ? "" : " ";
       // PDF.js effectue déjà le bidi : ne jamais inverser les caractères arabes.
       text += separator + item.str;
     }

@@ -91,7 +91,7 @@ export function createGenerator(language: ChatLanguage, signal: AbortSignal, max
           const delay = error instanceof ProviderFailure ? error.retryAfter : 0;
           const permanent = [400, 401, 402, 403, 404, 405, 422].includes(status);
           const alternatives = ordered.slice(fallbackAttempt + 1).filter(item => (store.get(item.name) ?? 0) <= now()).length;
-          if (status === 429 || permanent || code === "PROVIDER_TIMEOUT" || provider.name === "cloudflare" || task === "verify" || retry === 1 || delay > 1 || stageAttempts >= stageLimit || attemptLimit - attempts <= alternatives) {
+          if (status === 429 || status === 503 && alternatives > 0 || permanent || code === "PROVIDER_TIMEOUT" || provider.name === "cloudflare" || task === "verify" || retry === 1 || delay > 1 || stageAttempts >= stageLimit || attemptLimit - attempts <= alternatives) {
             const seconds = Math.max(delay, status === 429 ? 30 : permanent ? 300 : code === "PROVIDER_TIMEOUT" ? 60 : 10);
             store.set(provider.name, now() + seconds * 1000); wait = wait ? Math.min(wait, seconds) : seconds;
             break;
