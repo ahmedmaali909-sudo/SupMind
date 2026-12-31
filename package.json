@@ -32,7 +32,7 @@
     "@fontsource-variable/outfit": "^6.0.1",
     "@huggingface/transformers": "4.3.2",
     "@splinetool/react-spline": "^4.2.0",
-    "@splinetool/runtime": "^2.0.259",
+    "@splinetool/runtime": "1.10.99",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.96.0",
