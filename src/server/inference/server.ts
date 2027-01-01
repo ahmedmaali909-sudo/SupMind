@@ -39,6 +39,6 @@ export function createEmbeddingServer(secret: string, engine: Pick<QueryEngine, 
       reply(200, { spaceId: EMBEDDING_SPACE.id, embedding });
     } catch (error) { reply(error instanceof ChatError ? error.status : 503, { error: error instanceof ChatError ? error.code : "UNAVAILABLE" }, error instanceof ChatError ? error.retryAfter : undefined); }
   });
-  server.requestTimeout = 20000; server.headersTimeout = 5000; server.keepAliveTimeout = 3000; server.maxConnections = 32; server.maxHeadersCount = 24;
+  server.requestTimeout = 20000; server.headersTimeout = 5000; server.keepAliveTimeout = 3000; server.maxConnections = 32; server.maxHeadersCount = 128;
   return { server, async warmup() { try { await engine.run("SupNum", AbortSignal.timeout(180000)); warming = false; } catch { engine.stop(); throw new Error("EMBEDDING_STARTUP_FAILED"); } } };
 }
