@@ -2,6 +2,7 @@ import "server-only";
 import { adminRoute, json, readJson } from "./http";
 import { cleanupDocuments, completeDocument, deleteDocument, initiateDocument, previewDocument, resumeDocument, updateDocument } from "./documents";
 import { documentDto, getDocument, listDocuments, listUsers, listDirectory } from "./repository";
+import { promoteStudent } from "./users";
 import { getStats } from "./stats";
 import { documentId, invalid, objectBody } from "./validation";
 import { enqueueIndexing, indexingMetadata } from "./indexing";
@@ -27,6 +28,10 @@ export const directory = (request: Request) => adminRoute(request, async ({ db }
   url.searchParams.set("search", search);
   url.searchParams.set("page", String(page));
   return json(await listDirectory(db, url.href, request.signal));
+});
+export const promoteUser = (request: Request, id: string) => adminRoute(request, async ({ db, adminId }) => {
+  await emptyBody(request);
+  return json(await promoteStudent(db, adminId, id));
 });
 export const documents = (request: Request) => adminRoute(request, async ({ db }) => json(await listDocuments(db, request.url)));
 export const create = (request: Request) => adminRoute(request, async ({ db, adminId }) => { noQuery(request); return json(await initiateDocument(db, adminId, await readJson(request)), 201); });

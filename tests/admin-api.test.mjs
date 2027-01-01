@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
-import { ADMIN, OTHER_ADMIN, PDF, adminHarness } from "./fixtures/admin.mjs";
+import { ADMIN, OTHER_ADMIN, STUDENT, PDF, adminHarness } from "./fixtures/admin.mjs";
 
 const ID = "40000000-0000-4000-8000-000000000004";
 const input = (extra = {}) => ({ title: "Reglement des etudes", category: "Scolarite", fileName: "reglement.pdf", fileSize: PDF.length, contentType: "application/pdf", ...extra });
@@ -14,6 +14,7 @@ async function create(h, extra = {}) {
 const routeCases = h => [
   () => h.api.stats(h.request("/api/admin/stats")),
   () => h.api.users(h.request("/api/admin/users")),
+  () => h.api.promoteUser(h.request(`/api/admin/users/${STUDENT}/promote`, "POST", {}), STUDENT),
   () => h.api.documents(h.request("/api/admin/documents")),
   () => h.api.create(h.request("/api/admin/documents", "POST", input())),
   () => h.api.detail(h.request(`/api/admin/documents/${ID}`), ID),
@@ -359,4 +360,37 @@ test("malformed identifiers and storage traversal never reach Storage", async ()
   const { row } = await create(h); row.file_path = "../other.pdf";
   assert.equal((await h.api.remove(h.request(`/api/admin/documents/${row.id}`, "DELETE"), row.id)).status, 409);
   assert.equal(h.storageCalls.length, 0);
+});
+
+test("student promotion updates only the requested student after administrator verification", async () => {
+  const h = adminHarness();
+  const response = await h.api.promoteUser(h.request(`/api/admin/users/${STUDENT}/promote`, "POST", {}), STUDENT);
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.deepEqual(await response.json(), { id: STUDENT, role: "admin" });
+  assert.equal(h.tables.profiles.find(row => row.id === STUDENT).role, "admin");
+  assert.equal(h.queries.filter(query => query.table === "profiles" && query.operation === "update").length, 1);
+  assert.equal(h.tables.profiles.find(row => row.id === ADMIN).role, "admin");
+});
+
+test("promotion rejects forged fields, self, nonstudents, missing users and cross-origin requests", async () => {
+  const h = adminHarness();
+  const promote = (id, body = {}) => h.api.promoteUser(h.request(`/api/admin/users/${id}/promote`, "POST", body), id);
+  assert.equal((await promote(STUDENT, { role: "admin" })).status, 400);
+  assert.equal((await promote(ADMIN)).status, 409);
+  assert.equal((await promote(OTHER_ADMIN)).status, 409);
+  assert.equal((await promote("not-a-uuid")).status, 400);
+  assert.equal((await promote("40000000-0000-4000-8000-000000000004")).status, 404);
+  const crossOrigin = h.request(`/api/admin/users/${STUDENT}/promote`, "POST", {}, { Origin: "https://evil.example.test" });
+  assert.equal((await h.api.promoteUser(crossOrigin, STUDENT)).status, 403);
+  assert.equal(h.tables.profiles.find(row => row.id === STUDENT).role, "student");
+});
+
+test("promotion fails closed when the student role changes before the conditional update", async () => {
+  const h = adminHarness();
+  h.beforeQuery = query => {
+    if (query.table === "profiles" && query.operation === "update") h.tables.profiles.find(row => row.id === STUDENT).role = "admin";
+  };
+  const response = await h.api.promoteUser(h.request(`/api/admin/users/${STUDENT}/promote`, "POST", {}), STUDENT);
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error.code, "USER_NOT_STUDENT");
 });

@@ -17,7 +17,7 @@ function cancelRequest(store: ReturnType<typeof createConversationStore>, runnin
   if (task) { store.cancelSubmission(task.submission); task.controller.abort(); }
 }
 
-export default function ChatbotPage({ userId }: { userId: string }) {
+export default function ChatbotPage({ userId, isAdmin = false }: { userId: string; isAdmin?: boolean }) {
   const { t } = useI18n();
   const [store] = useState(() => createConversationStore(userId));
   const conversations = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
@@ -134,6 +134,7 @@ export default function ChatbotPage({ userId }: { userId: string }) {
   return (
     <div className="flex h-dvh bg-(--sup-bg) text-(--sup-text)">
       <Sidebar
+        isAdmin={isAdmin}
         conversations={conversations}
         activeId={activeId}
         open={menuOpen}

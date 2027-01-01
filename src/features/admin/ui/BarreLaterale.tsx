@@ -10,6 +10,7 @@ import { useAdmin } from "./AdminContext";
 import { libellesRole } from "./format";
 import {
   IconeAccueil,
+  IconeBulle,
   IconeBatiment,
   IconeBouclier,
   IconeDocument,
@@ -33,6 +34,7 @@ export default function BarreLaterale({ ouverte, onFermer }: Props) {
     { href: "/admin", texte: t("adminDashboard"), Icone: IconeAccueil },
     { href: "/admin/documents", texte: t("adminDocuments"), Icone: IconeDocument },
     { href: "/admin/users", texte: t("adminUsers"), Icone: IconeUtilisateurs },
+    { href: "/chatbot", texte: t("footerAssistant"), Icone: IconeBulle },
   ];
 
   return (

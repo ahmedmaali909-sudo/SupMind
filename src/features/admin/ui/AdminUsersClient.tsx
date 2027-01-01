@@ -19,6 +19,9 @@ export default function Page() {
   const { t, locale } = useI18n();
   const [recherche, setRecherche] = useState("");
   const [filterRole,setRole] = useState("");
+  const [selectedUser, setSelectedUser] = useState<DirectoryUser | null>(null);
+  const [promoting, setPromoting] = useState(false);
+  const [promotionError, setPromotionError] = useState("");
   const [query, setQuery] = useState({ search: "", filterRole:"", page: 1 });
   useEffect(() => {
     const timer = setTimeout(() => setQuery({ search: recherche.trim(), filterRole, page: 1 }), 300);
@@ -28,6 +31,37 @@ export default function Page() {
     adminFetch<PageResult<DirectoryUser>>("/api/admin/users", { method: "POST", body: query, signal }), [query]);
   const { donnees: data, erreur, chargement, recharger } = useDonnees(charger);
   const profils = data?.data;
+
+  function closeConfirmation() {
+    if (promoting) return;
+    setSelectedUser(null);
+    setPromotionError("");
+  }
+
+  async function confirmPromotion() {
+    if (!selectedUser || promoting) return;
+    setPromoting(true);
+    setPromotionError("");
+    try {
+      await adminFetch(`/api/admin/users/${selectedUser.id}/promote`, { method: "POST" });
+      setSelectedUser(null);
+      recharger();
+    } catch {
+      setPromotionError(t("adminPromoteError"));
+      recharger();
+    } finally {
+      setPromoting(false);
+    }
+  }
+
+  function promotionButton(user: DirectoryUser) {
+    return user.role === "student" ? (
+      <button type="button" onClick={() => { setSelectedUser(user); setPromotionError(""); }}
+        className="rounded-lg border border-(--admin-bordure) px-3 py-1.5 text-xs font-semibold text-(--admin-accent-fonce) hover:bg-(--admin-primaire-clair)">
+        {t("adminPromote")}
+      </button>
+    ) : null;
+  }
 
   return (
     <div className="space-y-4">
@@ -75,7 +109,8 @@ export default function Page() {
                     <th className="rounded-l-lg px-3 py-2 text-[13px] font-semibold">{t("adminName")}</th>
                     <th className="px-3 py-2 text-[13px] font-semibold">{t("adminEmail")}</th>
                     <th className="px-3 py-2 text-[13px]">{t("adminRegistered")}</th>
-                    <th className="rounded-r-lg px-3 py-2 text-[13px] font-semibold">{t("adminRole")}</th>
+                    <th className="px-3 py-2 text-[13px] font-semibold">{t("adminRole")}</th>
+                    <th className="rounded-r-lg px-3 py-2 text-[13px] font-semibold">{t("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-(--admin-bordure)">
@@ -92,6 +127,7 @@ export default function Page() {
                       <td className="px-3 py-1.5">
                         <BadgeRole role={p.role} />
                       </td>
+                      <td className="px-3 py-1.5">{promotionButton(p)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -108,7 +144,10 @@ export default function Page() {
                     <p className="text-xs">{t("adminRegistered")} · {new Date(p.createdAt).toLocaleDateString(locale === "ar" ? "ar-MA" : locale === "en" ? "en-US" : "fr-FR")}</p>
                     <p className="text-[12px] break-all text-(--admin-texte-doux)">{p.email ?? "Indisponible"}</p>
                   </div>
-                  <BadgeRole role={p.role} />
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <BadgeRole role={p.role} />
+                    {promotionButton(p)}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -124,6 +163,30 @@ export default function Page() {
           </>
         )}
       </section>
+      {selectedUser && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4" onKeyDown={event => {
+          if (event.key === "Escape") closeConfirmation();
+        }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="promote-title" aria-describedby="promote-description"
+            className="w-full max-w-md rounded-2xl border border-(--admin-bordure) bg-(--admin-carte) p-5 text-(--admin-texte) shadow-2xl">
+            <h2 id="promote-title" className="text-lg font-semibold">{t("adminPromoteTitle")}</h2>
+            <p id="promote-description" className="mt-3 text-sm leading-6 text-(--admin-texte-doux)">
+              {t("adminPromoteConfirm").replace("{name}", selectedUser.fullName || selectedUser.email || selectedUser.id)}
+            </p>
+            {promotionError && <p role="alert" className="mt-3 text-sm text-red-300">{promotionError}</p>}
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button type="button" autoFocus onClick={closeConfirmation} disabled={promoting}
+                className="rounded-lg border border-(--admin-bordure) px-4 py-2 text-sm hover:bg-white/5 disabled:opacity-60">
+                {t("Annuler")}
+              </button>
+              <button type="button" onClick={confirmPromotion} disabled={promoting}
+                className="rounded-lg bg-(--admin-primaire) px-4 py-2 text-sm font-semibold text-white hover:bg-(--admin-primaire-fonce) disabled:opacity-60">
+                {promoting ? t("adminPromoting") : t("adminPromote")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

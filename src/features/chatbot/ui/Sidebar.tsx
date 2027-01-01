@@ -1,10 +1,12 @@
-import { LogOut, MessageSquare, Plus, Trash2, X } from "lucide-react";
+import { LayoutDashboard, LogOut, MessageSquare, Plus, Trash2, X } from "lucide-react";
+import Link from "next/link";
 import type { Conversation } from "@/features/chatbot/types";
 import { useI18n } from "@/lib/i18n";
 import LanguageSwitcher from "@/features/home/ui/LanguageSwitcher";
 import { useMemo, useState } from "react";
 
 type Props = {
+  isAdmin: boolean;
   conversations: Conversation[];
   activeId: string;
   open: boolean;
@@ -96,6 +98,10 @@ export default function Sidebar(props: Props) {
           ))}
         </ul>
         <div className="border-t border-[#32294f] p-3">
+          {props.isAdmin && <Link href="/admin" onClick={onClose}
+            className="mb-2 flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-(--sup-text) hover:bg-(--sup-primary-soft)">
+            <LayoutDashboard className="h-4 w-4" /> {t("adminDashboard")}
+          </Link>}
           <LanguageSwitcher className="mb-2 w-full text-[#c9c3e0]" />
           <button type="button" onClick={props.onLogout} disabled={props.loggingOut}
             className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-(--sup-text) hover:bg-(--sup-primary-soft) disabled:cursor-wait disabled:opacity-60">
